@@ -1,5 +1,14 @@
 {
-  "trained_at": "2026-12-21T00:32:12.399567+07:00",
+  "model_version": "v3",
+  "model_label": "v3: Delta XGBoost + CQR + Ventilation Index",
+  "target_mode": "delta (pm2_5 - pm2_5_lag_1h)",
+  "sample_weighting": {
+    "high_pm_threshold": 37.5,
+    "high_pm_weight": 3.0,
+    "normal_weight": 1.0,
+    "high_pm_rows": 183
+  },
+  "trained_at": "2026-12-21T01:29:18.357912+07:00",
   "location": {
     "name": "บางแสน, ชลบุรี",
     "name_en": "Bangsaen, Chonburi",
@@ -9,6 +18,8 @@
   },
   "cv_strategy": "TimeSeriesSplit(n_splits=5)",
   "train_rows": 8736,
+  "prod_train_rows": 7425,
+  "calibration_rows": 1311,
   "data_start": "2025-12-22 00:00",
   "data_end": "2026-12-20 23:00",
   "features": [
@@ -16,6 +27,9 @@
     "relative_humidity_2m",
     "wind_speed_10m",
     "boundary_layer_height",
+    "precipitation",
+    "surface_pressure",
+    "ventilation_index",
     "wind_u",
     "wind_v",
     "hour_sin",
@@ -28,16 +42,37 @@
     "pm2_5_lag_12h",
     "pm2_5_lag_24h",
     "pm2_5_roll_mean_6h",
-    "pm2_5_roll_mean_24h"
+    "pm2_5_roll_mean_24h",
+    "pm25_diff_1h",
+    "pm25_diff_3h"
   ],
-  "mae": 1.018,
-  "rmse": 1.731,
-  "interval_coverage": 0.6883,
-  "interval_coverage_pct": 68.8,
-  "mean_interval_width": 3.181,
-  "fold_mean_mae": 1.018,
-  "fold_mean_rmse": 1.678,
-  "fold_mean_coverage": 0.6883,
+  "mae": 0.713,
+  "rmse": 1.529,
+  "high_pm_mae": 1.698,
+  "raw_coverage": 0.7315,
+  "raw_coverage_pct": 73.2,
+  "cqr_coverage": 0.8009,
+  "cqr_coverage_pct": 80.1,
+  "cv_raw_coverage_pct": 77.4,
+  "cv_cqr_coverage_pct": 84.5,
+  "interval_coverage": 0.8009,
+  "interval_coverage_pct": 80.1,
+  "q_hat": 0.1543,
+  "cqr_alpha": 0.2,
+  "cqr_target_coverage_pct": 80.0,
+  "q_level": 0.80061,
+  "mean_interval_width_raw": 2.063,
+  "mean_interval_width_cal_raw": 2.378,
+  "mean_interval_width_cal_cqr": 2.687,
+  "calibration_metrics": {
+    "start": "2026-10-27 09:00",
+    "end": "2026-12-20 23:00",
+    "mae": 0.961,
+    "rmse": 2.012,
+    "high_pm_mae": 2.511,
+    "raw_coverage_pct": 73.2,
+    "cqr_coverage_pct": 80.1
+  },
   "folds": [
     {
       "fold": 1,
@@ -45,10 +80,11 @@
       "val_size": 1456,
       "val_start": "2026-02-20 16:00",
       "val_end": "2026-04-22 07:00",
-      "mae": 1.16,
-      "rmse": 1.939,
-      "interval_coverage": 0.7026,
-      "mean_interval_width": 3.627
+      "mae": 0.866,
+      "rmse": 1.778,
+      "high_pm_mae": 1.272,
+      "raw_coverage": 0.7891,
+      "mean_interval_width": 2.832
     },
     {
       "fold": 2,
@@ -56,10 +92,11 @@
       "val_size": 1456,
       "val_start": "2026-04-22 08:00",
       "val_end": "2026-06-21 23:00",
-      "mae": 1.178,
-      "rmse": 1.634,
-      "interval_coverage": 0.5982,
-      "mean_interval_width": 3.868
+      "mae": 0.602,
+      "rmse": 1.103,
+      "high_pm_mae": 0.935,
+      "raw_coverage": 0.7747,
+      "mean_interval_width": 1.795
     },
     {
       "fold": 3,
@@ -67,10 +104,11 @@
       "val_size": 1456,
       "val_start": "2026-06-22 00:00",
       "val_end": "2026-08-21 15:00",
-      "mae": 0.63,
-      "rmse": 0.912,
-      "interval_coverage": 0.6779,
-      "mean_interval_width": 2.11
+      "mae": 0.427,
+      "rmse": 0.786,
+      "high_pm_mae": null,
+      "raw_coverage": 0.8084,
+      "mean_interval_width": 1.452
     },
     {
       "fold": 4,
@@ -78,10 +116,11 @@
       "val_size": 1456,
       "val_start": "2026-08-21 16:00",
       "val_end": "2026-10-21 07:00",
-      "mae": 0.929,
-      "rmse": 1.72,
-      "interval_coverage": 0.7466,
-      "mean_interval_width": 2.813
+      "mae": 0.719,
+      "rmse": 1.608,
+      "high_pm_mae": 2.253,
+      "raw_coverage": 0.7589,
+      "mean_interval_width": 1.884
     },
     {
       "fold": 5,
@@ -89,10 +128,11 @@
       "val_size": 1456,
       "val_start": "2026-10-21 08:00",
       "val_end": "2026-12-20 23:00",
-      "mae": 1.191,
-      "rmse": 2.184,
-      "interval_coverage": 0.7163,
-      "mean_interval_width": 3.489
+      "mae": 0.951,
+      "rmse": 2.027,
+      "high_pm_mae": 2.176,
+      "raw_coverage": 0.7383,
+      "mean_interval_width": 2.355
     }
   ],
   "target_stats": {
@@ -101,5 +141,5 @@
     "min": 0.1,
     "max": 71.7
   },
-  "source": "Open-Meteo Air Quality (CAMS) + Weather API"
+  "source": "Open-Meteo Air Quality (CAMS) + Weather API (incl. precipitation & surface_pressure)"
 }

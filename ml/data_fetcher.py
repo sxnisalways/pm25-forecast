@@ -19,6 +19,8 @@ WEATHER_HOURLY_VARS = [
     "wind_speed_10m",
     "wind_direction_10m",
     "boundary_layer_height",
+    "precipitation",
+    "surface_pressure",
 ]
 
 

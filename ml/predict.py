@@ -76,12 +76,45 @@ def classify_pm25_th(value: float) -> dict[str, str]:
     }
 
 
+def _reconstruct_and_apply_cqr_scalar(
+    lag1: float,
+    delta_p10: float,
+    delta_p50: float,
+    delta_p90: float,
+    q_hat: float,
+) -> tuple[float, float, float]:
+    """Reconstruct absolute PM2.5 from deltas and apply CQR interval margin safely."""
+    p10_raw = max(0.0, lag1 + delta_p10)
+    p50_raw = max(0.0, lag1 + delta_p50)
+    p90_raw = max(0.0, lag1 + delta_p90)
+    p10_base, p50_v, p90_base = sorted([p10_raw, p50_raw, p90_raw])
+    p10_final = max(0.0, min(p50_v, p10_base - q_hat))
+    p90_final = max(p50_v, p90_base + q_hat)
+    if not (np.isfinite(p10_final) and np.isfinite(p50_v) and np.isfinite(p90_final)):
+        raise ValueError(f"Non-finite prediction encountered: {(p10_final, p50_v, p90_final)}")
+    return p10_final, p50_v, p90_final
+
+
 def _explain_feature_th(feature: str, shap_val: float, mean_feature_val: float) -> str:
     labels = FEATURE_LABELS_TH.get(feature)
     if not labels:
-        return f"ปัจจัย {feature} ส่งผลต่อค่าฝุ่น"
+        return f"ปัจจัย {feature} ส่งผลต่อการเปลี่ยนแปลงค่าฝุ่น"
 
     # Match physical meaning with feature value / SHAP direction
+    if feature == "ventilation_index":
+        if shap_val > 0 or mean_feature_val < 5000:
+            return labels["low"]
+        return labels["high"]
+    if feature == "precipitation":
+        if mean_feature_val > 0.1 or shap_val < 0:
+            return labels["high"]
+        return labels["low"]
+    if feature == "surface_pressure":
+        if shap_val > 0 or mean_feature_val >= 1013:
+            return labels["high"]
+        return labels["low"]
+    if feature in ("pm25_diff_1h", "pm25_diff_3h"):
+        return labels["high"] if shap_val > 0 else labels["low"]
     if feature == "boundary_layer_height":
         if shap_val > 0 or mean_feature_val < 700:
             return labels["low"]
@@ -91,6 +124,8 @@ def _explain_feature_th(feature: str, shap_val: float, mean_feature_val: float) 
             return labels["low"]
         return labels["high"]
     if feature in ("pm2_5_lag_1h", "pm2_5_lag_3h", "pm2_5_lag_6h", "pm2_5_lag_12h", "pm2_5_lag_24h", "pm2_5_roll_mean_6h", "pm2_5_roll_mean_24h"):
+        if mean_feature_val < 15.0:
+            return "ค่าฝุ่นฐานต่ำ ทำให้มีแรงเหวี่ยงกลับ (Mean Reversion) เล็กน้อย" if shap_val > 0 else labels["low"]
         return labels["high"] if shap_val > 0 else labels["low"]
     if feature == "relative_humidity_2m":
         return labels["high"] if shap_val > 0 else labels["low"]
@@ -104,6 +139,15 @@ def _explain_feature_th(feature: str, shap_val: float, mean_feature_val: float) 
 
 
 def _format_feature_value(feature: str, val: float) -> str:
+    if feature == "ventilation_index":
+        return f"{val:,.0f}"
+    if feature == "precipitation":
+        return f"{val:.1f} มม."
+    if feature == "surface_pressure":
+        return f"{val:.1f} hPa"
+    if feature in ("pm25_diff_1h", "pm25_diff_3h"):
+        sign = "+" if val > 0 else ""
+        return f"{sign}{val:.1f} µg/m³"
     if feature == "boundary_layer_height":
         return f"{val:.0f} ม."
     if feature == "wind_speed_10m":
@@ -239,10 +283,12 @@ def _update_log_and_build_accuracy_7d(
     log_path: Path,
     accuracy_path: Path,
     location: dict[str, Any],
+    q_hat: float = 0.0,
+    model_version: str = "v3",
     hours_window: int = 168,
     retention_days: int = 10,
 ) -> dict[str, Any]:
-    """Persist live predictions, backfill missing past 7d hours causally, and write accuracy_7d.json."""
+    """Persist live predictions, backfill missing/outdated past 7d hours causally, and write accuracy_7d.json."""
     entries = _load_prediction_log(log_path)
 
     # 1) Save the newly generated live forecast points into the log (overwriting backfill or older live)
@@ -255,6 +301,7 @@ def _update_log_and_build_accuracy_7d(
             "p50": pt["p50"],
             "p90": pt["p90"],
             "source": "live",
+            "model_version": model_version,
         }
 
     # 2) Identify the exact 7-day (168h) historical evaluation window ending at anchor_hour
@@ -263,12 +310,17 @@ def _update_log_and_build_accuracy_7d(
         eval_start + pd.Timedelta(hours=offset) for offset in range(hours_window)
     ]
 
-    # 3) Strictly causal backfill for any missing past hour in the 7-day window
+    # 3) Strictly causal backfill for any missing past hour (or older-version backfill; NEVER overwrite live)
     missing_ts = [
-        ts for ts in eval_timestamps if ts.strftime("%Y-%m-%dT%H:%M:%S") not in entries
+        ts for ts in eval_timestamps
+        if (ts_key := ts.strftime("%Y-%m-%dT%H:%M:%S")) not in entries
+        or (
+            entries[ts_key].get("source") != "live"
+            and entries[ts_key].get("model_version") != model_version
+        )
     ]
     if missing_ts:
-        max_lookback = max(max(lag_hours), max(rolling_windows))
+        max_lookback = max(max(lag_hours), max(rolling_windows), 4)
         hist_slice_start = eval_start - pd.Timedelta(hours=max_lookback)
         hist_df = merged.loc[hist_slice_start:anchor_hour].copy()
         feat_df = build_features(
@@ -285,18 +337,23 @@ def _update_log_and_build_accuracy_7d(
         ]
         if valid_missing:
             X_bf = feat_df.loc[valid_missing, feature_cols]
+            lag1_bf = feat_df.loc[valid_missing, "pm2_5_lag_1h"].to_numpy(dtype=float)
             dbf = xgb.DMatrix(X_bf, feature_names=feature_cols)
-            bf_p10 = models["p10"].predict(dbf)
-            bf_p50 = models["p50"].predict(dbf)
-            bf_p90 = models["p90"].predict(dbf)
+            bf_dp10 = models["p10"].predict(dbf)
+            bf_dp50 = models["p50"].predict(dbf)
+            bf_dp90 = models["p90"].predict(dbf)
 
             for i, ts in enumerate(valid_missing):
                 ts_key = ts.strftime("%Y-%m-%dT%H:%M:%S")
                 # Never overwrite an existing live entry
                 if ts_key in entries and entries[ts_key].get("source") == "live":
                     continue
-                p10_v, p50_v, p90_v = sorted(
-                    [max(0.0, float(bf_p10[i])), max(0.0, float(bf_p50[i])), max(0.0, float(bf_p90[i]))]
+                p10_v, p50_v, p90_v = _reconstruct_and_apply_cqr_scalar(
+                    lag1=float(lag1_bf[i]),
+                    delta_p10=float(bf_dp10[i]),
+                    delta_p50=float(bf_dp50[i]),
+                    delta_p90=float(bf_dp90[i]),
+                    q_hat=q_hat,
                 )
                 entries[ts_key] = {
                     "target_time": ts_key,
@@ -305,6 +362,7 @@ def _update_log_and_build_accuracy_7d(
                     "p50": round(p50_v, 1),
                     "p90": round(p90_v, 1),
                     "source": "backfill",
+                    "model_version": model_version,
                 }
 
     # 4) Prune entries older than retention_days relative to anchor_hour
@@ -439,6 +497,10 @@ def predict() -> dict[str, Any]:
         with metrics_path.open("r", encoding="utf-8") as f:
             metrics = json.load(f)
 
+    q_hat = float(metrics.get("q_hat", 0.0))
+    model_version = str(metrics.get("model_version", "v3"))
+    print(f"[info] Loaded model {model_version} with CQR q_hat={q_hat:.4f} µg/m³")
+
     # Fetch 10 past days & 4 forecast days so we have >= 168h (7d) + lag lookback & >= 48h future
     aq_df, wx_df = fetch_forecast_data(
         latitude=float(loc["latitude"]),
@@ -496,13 +558,18 @@ def predict() -> dict[str, Any]:
         X_step = pd.DataFrame([feat_dict], columns=feature_cols)
         dstep = xgb.DMatrix(X_step, feature_names=feature_cols)
 
-        raw_p10 = float(models["p10"].predict(dstep)[0])
-        raw_p50 = float(models["p50"].predict(dstep)[0])
-        raw_p90 = float(models["p90"].predict(dstep)[0])
+        delta_p10 = float(models["p10"].predict(dstep)[0])
+        delta_p50 = float(models["p50"].predict(dstep)[0])
+        delta_p90 = float(models["p90"].predict(dstep)[0])
 
-        # Enforce non-negative and strictly non-crossing quantiles: p10 <= p50 <= p90
-        p10_v, p50_v, p90_v = sorted(
-            [max(0.0, raw_p10), max(0.0, raw_p50), max(0.0, raw_p90)]
+        # Reconstruct PM2.5 = lag_1 + delta, then apply CQR margin and enforce 0 <= p10 <= p50 <= p90
+        lag1_val = float(feat_dict["pm2_5_lag_1h"])
+        p10_v, p50_v, p90_v = _reconstruct_and_apply_cqr_scalar(
+            lag1=lag1_val,
+            delta_p10=delta_p10,
+            delta_p50=delta_p50,
+            delta_p90=delta_p90,
+            q_hat=q_hat,
         )
 
         # Feed predicted p50 back into history for subsequent steps
@@ -521,6 +588,9 @@ def predict() -> dict[str, Any]:
                 "wind_speed_10m": round(float(wx_row["wind_speed_10m"]), 1),
                 "wind_direction_10m": round(float(wx_row["wind_direction_10m"]), 0),
                 "boundary_layer_height": round(float(wx_row["boundary_layer_height"]), 0),
+                "precipitation": round(max(0.0, float(wx_row["precipitation"])), 2),
+                "surface_pressure": round(float(wx_row["surface_pressure"]), 1),
+                "ventilation_index": round(float(feat_dict["ventilation_index"]), 0),
                 "category": status["level"],
                 "color": status["color"],
             }
@@ -543,11 +613,19 @@ def predict() -> dict[str, Any]:
 
     for idx in ranked_indices:
         fname = feature_cols[int(idx)]
-        # Deduplicate closely related PM2.5 lag/rolling labels so user gets diverse insights
+        # Deduplicate closely related PM2.5 lag/rolling or time labels so user gets diverse physical insights
         group = (
             "pm25_history"
             if fname.startswith("pm2_5_")
-            else ("time" if fname.startswith(("hour_", "month_")) else ("wind" if fname in ("wind_u", "wind_v", "wind_speed_10m") else fname))
+            else (
+                "pm25_momentum"
+                if fname.startswith("pm25_diff_")
+                else (
+                    "time"
+                    if fname.startswith(("hour_", "month_"))
+                    else ("wind" if fname in ("wind_u", "wind_v", "wind_speed_10m") else fname)
+                )
+            )
         )
         if group in used_groups and len(ranked_indices) - len(top_factors) > 3:
             continue
@@ -639,6 +717,8 @@ def predict() -> dict[str, Any]:
         log_path=log_path,
         accuracy_path=accuracy_path,
         location=loc,
+        q_hat=q_hat,
+        model_version=model_version,
         hours_window=168,
         retention_days=10,
     )
@@ -678,9 +758,17 @@ def predict() -> dict[str, Any]:
         "recent_history": recent_history,
         "forecast": forecast_points,
         "model_metrics": {
+            "model_version": model_version,
+            "model_label": metrics.get("model_label", "v3: Delta XGBoost + CQR + Ventilation Index"),
             "mae": metrics.get("mae"),
             "rmse": metrics.get("rmse"),
-            "interval_coverage_pct": metrics.get("interval_coverage_pct"),
+            "high_pm_mae": metrics.get("high_pm_mae"),
+            "raw_coverage_pct": metrics.get("raw_coverage_pct"),
+            "cqr_coverage_pct": metrics.get("cqr_coverage_pct"),
+            "cv_raw_coverage_pct": metrics.get("cv_raw_coverage_pct"),
+            "cv_cqr_coverage_pct": metrics.get("cv_cqr_coverage_pct"),
+            "q_hat": metrics.get("q_hat"),
+            "interval_coverage_pct": metrics.get("cqr_coverage_pct", metrics.get("interval_coverage_pct")),
             "cv_strategy": metrics.get("cv_strategy", "TimeSeriesSplit(n_splits=5)"),
             "train_rows": metrics.get("train_rows"),
             "data_start": metrics.get("data_start"),
