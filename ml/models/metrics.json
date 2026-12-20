@@ -1,0 +1,105 @@
+{
+  "trained_at": "2026-12-21T00:32:12.399567+07:00",
+  "location": {
+    "name": "บางแสน, ชลบุรี",
+    "name_en": "Bangsaen, Chonburi",
+    "latitude": 13.2848,
+    "longitude": 100.9248,
+    "timezone": "Asia/Bangkok"
+  },
+  "cv_strategy": "TimeSeriesSplit(n_splits=5)",
+  "train_rows": 8736,
+  "data_start": "2025-12-22 00:00",
+  "data_end": "2026-12-20 23:00",
+  "features": [
+    "temperature_2m",
+    "relative_humidity_2m",
+    "wind_speed_10m",
+    "boundary_layer_height",
+    "wind_u",
+    "wind_v",
+    "hour_sin",
+    "hour_cos",
+    "month_sin",
+    "month_cos",
+    "pm2_5_lag_1h",
+    "pm2_5_lag_3h",
+    "pm2_5_lag_6h",
+    "pm2_5_lag_12h",
+    "pm2_5_lag_24h",
+    "pm2_5_roll_mean_6h",
+    "pm2_5_roll_mean_24h"
+  ],
+  "mae": 1.018,
+  "rmse": 1.731,
+  "interval_coverage": 0.6883,
+  "interval_coverage_pct": 68.8,
+  "mean_interval_width": 3.181,
+  "fold_mean_mae": 1.018,
+  "fold_mean_rmse": 1.678,
+  "fold_mean_coverage": 0.6883,
+  "folds": [
+    {
+      "fold": 1,
+      "train_size": 1456,
+      "val_size": 1456,
+      "val_start": "2026-02-20 16:00",
+      "val_end": "2026-04-22 07:00",
+      "mae": 1.16,
+      "rmse": 1.939,
+      "interval_coverage": 0.7026,
+      "mean_interval_width": 3.627
+    },
+    {
+      "fold": 2,
+      "train_size": 2912,
+      "val_size": 1456,
+      "val_start": "2026-04-22 08:00",
+      "val_end": "2026-06-21 23:00",
+      "mae": 1.178,
+      "rmse": 1.634,
+      "interval_coverage": 0.5982,
+      "mean_interval_width": 3.868
+    },
+    {
+      "fold": 3,
+      "train_size": 4368,
+      "val_size": 1456,
+      "val_start": "2026-06-22 00:00",
+      "val_end": "2026-08-21 15:00",
+      "mae": 0.63,
+      "rmse": 0.912,
+      "interval_coverage": 0.6779,
+      "mean_interval_width": 2.11
+    },
+    {
+      "fold": 4,
+      "train_size": 5824,
+      "val_size": 1456,
+      "val_start": "2026-08-21 16:00",
+      "val_end": "2026-10-21 07:00",
+      "mae": 0.929,
+      "rmse": 1.72,
+      "interval_coverage": 0.7466,
+      "mean_interval_width": 2.813
+    },
+    {
+      "fold": 5,
+      "train_size": 7280,
+      "val_size": 1456,
+      "val_start": "2026-10-21 08:00",
+      "val_end": "2026-12-20 23:00",
+      "mae": 1.191,
+      "rmse": 2.184,
+      "interval_coverage": 0.7163,
+      "mean_interval_width": 3.489
+    }
+  ],
+  "target_stats": {
+    "mean": 12.67,
+    "std": 8.99,
+    "min": 0.1,
+    "max": 71.7
+  },
+  "source": "Open-Meteo Air Quality (CAMS) + Weather API"
+}

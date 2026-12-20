@@ -1,0 +1,31 @@
+{
+  "location": {
+    "name": "บางแสน, ชลบุรี",
+    "name_en": "Bangsaen, Chonburi",
+    "latitude": 13.2848,
+    "longitude": 100.9248,
+    "timezone": "Asia/Bangkok"
+  },
+  "data": {
+    "train_days": 365,
+    "past_hours_for_forecast": 48,
+    "forecast_hours": 48
+  },
+  "model": {
+    "n_splits": 5,
+    "quantiles": {
+      "p10": 0.1,
+      "p50": 0.5,
+      "p90": 0.9
+    },
+    "lag_hours": [1, 3, 6, 12, 24],
+    "rolling_windows": [6, 24]
+  },
+  "thresholds": {
+    "th_standard_pm25": 37.5
+  },
+  "paths": {
+    "models_dir": "ml/models",
+    "forecast_output": "web/public/data/forecast.json"
+  }
+}
