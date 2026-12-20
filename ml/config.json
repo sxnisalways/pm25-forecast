@@ -26,6 +26,8 @@
   },
   "paths": {
     "models_dir": "ml/models",
-    "forecast_output": "web/public/data/forecast.json"
+    "forecast_output": "web/public/data/forecast.json",
+    "prediction_log": "ml/data/prediction_log.json",
+    "accuracy_output": "web/public/data/accuracy_7d.json"
   }
 }

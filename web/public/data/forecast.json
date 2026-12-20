@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-21T00:32:34.065764+07:00",
-  "anchor_time": "2026-12-21T00:00:00",
+  "generated_at": "2026-12-21T01:13:09.685854+07:00",
+  "anchor_time": "2026-12-21T01:00:00",
   "location": {
     "name": "บางแสน, ชลบุรี",
     "name_en": "Bangsaen, Chonburi",
@@ -12,14 +12,14 @@
     "th_standard_pm25": 37.5
   },
   "current": {
-    "timestamp": "2026-12-21T00:00:00",
-    "pm2_5": 6.1,
+    "timestamp": "2026-12-21T01:00:00",
+    "pm2_5": 6.2,
     "pm10": 6.3,
-    "temperature_2m": 27.6,
-    "relative_humidity_2m": 63.0,
-    "wind_speed_10m": 20.6,
-    "wind_direction_10m": 66.0,
-    "boundary_layer_height": 785.0,
+    "temperature_2m": 26.8,
+    "relative_humidity_2m": 60.0,
+    "wind_speed_10m": 23.5,
+    "wind_direction_10m": 69.0,
+    "boundary_layer_height": 680.0,
     "category": "ดีมาก",
     "color_name": "ฟ้า",
     "color": "#0EA5E9",
@@ -34,17 +34,17 @@
     "hours_over_standard": 0
   },
   "best_exercise_window": {
-    "start_time": "2026-12-21T01:00:00",
-    "end_time": "2026-12-21T04:00:00",
-    "start_label": "01:00",
-    "end_label": "04:00",
+    "start_time": "2026-12-21T05:00:00",
+    "end_time": "2026-12-21T08:00:00",
+    "start_label": "05:00",
+    "end_label": "08:00",
     "date_label": "21/12/2026",
     "hours": 3,
-    "avg_pm25": 6.2,
-    "min_pm25": 6.1,
-    "max_pm25": 6.3,
-    "avg_wind_speed_10m": 24.8,
-    "avg_temperature_2m": 26.0,
+    "avg_pm25": 7.5,
+    "min_pm25": 7.0,
+    "max_pm25": 8.1,
+    "avg_wind_speed_10m": 27.8,
+    "avg_temperature_2m": 23.5,
     "category": "ดีมาก",
     "color": "#0EA5E9",
     "badge_bg": "#E0F2FE",
@@ -58,9 +58,9 @@
       "description": "ค่าฝุ่นชั่วโมงล่าสุดอยู่ในระดับต่ำ",
       "direction": "down",
       "impact_sign": "-",
-      "impact_ug_m3": -3.45,
-      "mean_abs_shap": 3.45,
-      "mean_value": 8.52,
+      "impact_ug_m3": -3.44,
+      "mean_abs_shap": 3.44,
+      "mean_value": 8.55,
       "mean_value_display": "8.5 µg/m³"
     },
     {
@@ -69,10 +69,10 @@
       "description": "ลมแรงขึ้น ช่วยพัดพากระจายฝุ่นออกจากพื้นที่",
       "direction": "down",
       "impact_sign": "-",
-      "impact_ug_m3": -0.19,
-      "mean_abs_shap": 0.19,
-      "mean_value": 22.97,
-      "mean_value_display": "23.0 กม./ชม."
+      "impact_ug_m3": -0.18,
+      "mean_abs_shap": 0.18,
+      "mean_value": 22.59,
+      "mean_value_display": "22.6 กม./ชม."
     },
     {
       "feature": "month_cos",
@@ -87,11 +87,6 @@
     }
   ],
   "recent_history": [
-    {
-      "timestamp": "2026-12-20T01:00:00",
-      "pm2_5": 17.2,
-      "wind_speed_10m": 3.6
-    },
     {
       "timestamp": "2026-12-20T02:00:00",
       "pm2_5": 17.8,
@@ -206,26 +201,17 @@
       "timestamp": "2026-12-21T00:00:00",
       "pm2_5": 6.1,
       "wind_speed_10m": 20.6
+    },
+    {
+      "timestamp": "2026-12-21T01:00:00",
+      "pm2_5": 6.2,
+      "wind_speed_10m": 23.5
     }
   ],
   "forecast": [
     {
-      "timestamp": "2026-12-21T01:00:00",
-      "step_hour": 1,
-      "p10": 5.2,
-      "p50": 6.3,
-      "p90": 7.6,
-      "temperature_2m": 26.8,
-      "relative_humidity_2m": 60.0,
-      "wind_speed_10m": 23.5,
-      "wind_direction_10m": 69.0,
-      "boundary_layer_height": 680.0,
-      "category": "ดีมาก",
-      "color": "#0EA5E9"
-    },
-    {
       "timestamp": "2026-12-21T02:00:00",
-      "step_hour": 2,
+      "step_hour": 1,
       "p10": 5.1,
       "p50": 6.1,
       "p90": 7.3,
@@ -239,7 +225,7 @@
     },
     {
       "timestamp": "2026-12-21T03:00:00",
-      "step_hour": 3,
+      "step_hour": 2,
       "p10": 5.2,
       "p50": 6.3,
       "p90": 7.2,
@@ -253,7 +239,7 @@
     },
     {
       "timestamp": "2026-12-21T04:00:00",
-      "step_hour": 4,
+      "step_hour": 3,
       "p10": 5.1,
       "p50": 6.4,
       "p90": 7.4,
@@ -267,7 +253,7 @@
     },
     {
       "timestamp": "2026-12-21T05:00:00",
-      "step_hour": 5,
+      "step_hour": 4,
       "p10": 4.9,
       "p50": 7.0,
       "p90": 9.2,
@@ -281,7 +267,7 @@
     },
     {
       "timestamp": "2026-12-21T06:00:00",
-      "step_hour": 6,
+      "step_hour": 5,
       "p10": 5.5,
       "p50": 7.5,
       "p90": 10.5,
@@ -295,7 +281,7 @@
     },
     {
       "timestamp": "2026-12-21T07:00:00",
-      "step_hour": 7,
+      "step_hour": 6,
       "p10": 5.6,
       "p50": 8.1,
       "p90": 15.6,
@@ -309,7 +295,7 @@
     },
     {
       "timestamp": "2026-12-21T08:00:00",
-      "step_hour": 8,
+      "step_hour": 7,
       "p10": 6.8,
       "p50": 8.7,
       "p90": 11.5,
@@ -323,7 +309,7 @@
     },
     {
       "timestamp": "2026-12-21T09:00:00",
-      "step_hour": 9,
+      "step_hour": 8,
       "p10": 8.1,
       "p50": 9.5,
       "p90": 10.4,
@@ -337,7 +323,7 @@
     },
     {
       "timestamp": "2026-12-21T10:00:00",
-      "step_hour": 10,
+      "step_hour": 9,
       "p10": 8.9,
       "p50": 9.7,
       "p90": 11.2,
@@ -351,7 +337,7 @@
     },
     {
       "timestamp": "2026-12-21T11:00:00",
-      "step_hour": 11,
+      "step_hour": 10,
       "p10": 9.1,
       "p50": 10.0,
       "p90": 11.3,
@@ -365,7 +351,7 @@
     },
     {
       "timestamp": "2026-12-21T12:00:00",
-      "step_hour": 12,
+      "step_hour": 11,
       "p10": 9.1,
       "p50": 10.2,
       "p90": 11.1,
@@ -379,7 +365,7 @@
     },
     {
       "timestamp": "2026-12-21T13:00:00",
-      "step_hour": 13,
+      "step_hour": 12,
       "p10": 9.3,
       "p50": 10.3,
       "p90": 11.3,
@@ -393,7 +379,7 @@
     },
     {
       "timestamp": "2026-12-21T14:00:00",
-      "step_hour": 14,
+      "step_hour": 13,
       "p10": 9.2,
       "p50": 10.1,
       "p90": 11.0,
@@ -407,7 +393,7 @@
     },
     {
       "timestamp": "2026-12-21T15:00:00",
-      "step_hour": 15,
+      "step_hour": 14,
       "p10": 8.7,
       "p50": 10.0,
       "p90": 10.7,
@@ -421,7 +407,7 @@
     },
     {
       "timestamp": "2026-12-21T16:00:00",
-      "step_hour": 16,
+      "step_hour": 15,
       "p10": 8.7,
       "p50": 9.9,
       "p90": 10.8,
@@ -435,7 +421,7 @@
     },
     {
       "timestamp": "2026-12-21T17:00:00",
-      "step_hour": 17,
+      "step_hour": 16,
       "p10": 8.3,
       "p50": 9.8,
       "p90": 11.3,
@@ -449,7 +435,7 @@
     },
     {
       "timestamp": "2026-12-21T18:00:00",
-      "step_hour": 18,
+      "step_hour": 17,
       "p10": 8.4,
       "p50": 9.7,
       "p90": 11.3,
@@ -463,7 +449,7 @@
     },
     {
       "timestamp": "2026-12-21T19:00:00",
-      "step_hour": 19,
+      "step_hour": 18,
       "p10": 8.2,
       "p50": 9.6,
       "p90": 12.0,
@@ -477,7 +463,7 @@
     },
     {
       "timestamp": "2026-12-21T20:00:00",
-      "step_hour": 20,
+      "step_hour": 19,
       "p10": 8.0,
       "p50": 9.2,
       "p90": 9.8,
@@ -491,7 +477,7 @@
     },
     {
       "timestamp": "2026-12-21T21:00:00",
-      "step_hour": 21,
+      "step_hour": 20,
       "p10": 7.6,
       "p50": 8.6,
       "p90": 9.3,
@@ -505,7 +491,7 @@
     },
     {
       "timestamp": "2026-12-21T22:00:00",
-      "step_hour": 22,
+      "step_hour": 21,
       "p10": 7.2,
       "p50": 8.0,
       "p90": 9.1,
@@ -519,7 +505,7 @@
     },
     {
       "timestamp": "2026-12-21T23:00:00",
-      "step_hour": 23,
+      "step_hour": 22,
       "p10": 6.9,
       "p50": 7.4,
       "p90": 8.6,
@@ -533,7 +519,7 @@
     },
     {
       "timestamp": "2026-12-22T00:00:00",
-      "step_hour": 24,
+      "step_hour": 23,
       "p10": 6.5,
       "p50": 6.8,
       "p90": 8.0,
@@ -547,7 +533,7 @@
     },
     {
       "timestamp": "2026-12-22T01:00:00",
-      "step_hour": 25,
+      "step_hour": 24,
       "p10": 6.1,
       "p50": 6.4,
       "p90": 7.8,
@@ -561,7 +547,7 @@
     },
     {
       "timestamp": "2026-12-22T02:00:00",
-      "step_hour": 26,
+      "step_hour": 25,
       "p10": 5.6,
       "p50": 6.3,
       "p90": 7.0,
@@ -575,7 +561,7 @@
     },
     {
       "timestamp": "2026-12-22T03:00:00",
-      "step_hour": 27,
+      "step_hour": 26,
       "p10": 5.7,
       "p50": 6.2,
       "p90": 7.4,
@@ -589,7 +575,7 @@
     },
     {
       "timestamp": "2026-12-22T04:00:00",
-      "step_hour": 28,
+      "step_hour": 27,
       "p10": 5.6,
       "p50": 6.4,
       "p90": 7.5,
@@ -603,7 +589,7 @@
     },
     {
       "timestamp": "2026-12-22T05:00:00",
-      "step_hour": 29,
+      "step_hour": 28,
       "p10": 5.5,
       "p50": 6.9,
       "p90": 7.8,
@@ -617,7 +603,7 @@
     },
     {
       "timestamp": "2026-12-22T06:00:00",
-      "step_hour": 30,
+      "step_hour": 29,
       "p10": 5.8,
       "p50": 7.3,
       "p90": 8.5,
@@ -631,7 +617,7 @@
     },
     {
       "timestamp": "2026-12-22T07:00:00",
-      "step_hour": 31,
+      "step_hour": 30,
       "p10": 5.9,
       "p50": 8.3,
       "p90": 13.8,
@@ -645,7 +631,7 @@
     },
     {
       "timestamp": "2026-12-22T08:00:00",
-      "step_hour": 32,
+      "step_hour": 31,
       "p10": 7.1,
       "p50": 9.1,
       "p90": 11.3,
@@ -659,7 +645,7 @@
     },
     {
       "timestamp": "2026-12-22T09:00:00",
-      "step_hour": 33,
+      "step_hour": 32,
       "p10": 8.4,
       "p50": 9.9,
       "p90": 10.7,
@@ -673,7 +659,7 @@
     },
     {
       "timestamp": "2026-12-22T10:00:00",
-      "step_hour": 34,
+      "step_hour": 33,
       "p10": 9.2,
       "p50": 10.4,
       "p90": 11.9,
@@ -687,7 +673,7 @@
     },
     {
       "timestamp": "2026-12-22T11:00:00",
-      "step_hour": 35,
+      "step_hour": 34,
       "p10": 9.5,
       "p50": 10.9,
       "p90": 11.9,
@@ -701,7 +687,7 @@
     },
     {
       "timestamp": "2026-12-22T12:00:00",
-      "step_hour": 36,
+      "step_hour": 35,
       "p10": 9.9,
       "p50": 11.2,
       "p90": 12.3,
@@ -715,7 +701,7 @@
     },
     {
       "timestamp": "2026-12-22T13:00:00",
-      "step_hour": 37,
+      "step_hour": 36,
       "p10": 10.4,
       "p50": 11.6,
       "p90": 12.4,
@@ -729,7 +715,7 @@
     },
     {
       "timestamp": "2026-12-22T14:00:00",
-      "step_hour": 38,
+      "step_hour": 37,
       "p10": 10.7,
       "p50": 11.9,
       "p90": 12.6,
@@ -743,7 +729,7 @@
     },
     {
       "timestamp": "2026-12-22T15:00:00",
-      "step_hour": 39,
+      "step_hour": 38,
       "p10": 11.1,
       "p50": 12.2,
       "p90": 13.0,
@@ -757,7 +743,7 @@
     },
     {
       "timestamp": "2026-12-22T16:00:00",
-      "step_hour": 40,
+      "step_hour": 39,
       "p10": 11.3,
       "p50": 12.3,
       "p90": 13.4,
@@ -771,7 +757,7 @@
     },
     {
       "timestamp": "2026-12-22T17:00:00",
-      "step_hour": 41,
+      "step_hour": 40,
       "p10": 10.8,
       "p50": 12.2,
       "p90": 13.3,
@@ -785,7 +771,7 @@
     },
     {
       "timestamp": "2026-12-22T18:00:00",
-      "step_hour": 42,
+      "step_hour": 41,
       "p10": 10.8,
       "p50": 12.2,
       "p90": 13.2,
@@ -799,7 +785,7 @@
     },
     {
       "timestamp": "2026-12-22T19:00:00",
-      "step_hour": 43,
+      "step_hour": 42,
       "p10": 10.8,
       "p50": 12.5,
       "p90": 15.0,
@@ -813,7 +799,7 @@
     },
     {
       "timestamp": "2026-12-22T20:00:00",
-      "step_hour": 44,
+      "step_hour": 43,
       "p10": 11.1,
       "p50": 12.3,
       "p90": 12.4,
@@ -827,7 +813,7 @@
     },
     {
       "timestamp": "2026-12-22T21:00:00",
-      "step_hour": 45,
+      "step_hour": 44,
       "p10": 10.9,
       "p50": 11.4,
       "p90": 12.0,
@@ -841,7 +827,7 @@
     },
     {
       "timestamp": "2026-12-22T22:00:00",
-      "step_hour": 46,
+      "step_hour": 45,
       "p10": 10.2,
       "p50": 10.8,
       "p90": 11.3,
@@ -855,7 +841,7 @@
     },
     {
       "timestamp": "2026-12-22T23:00:00",
-      "step_hour": 47,
+      "step_hour": 46,
       "p10": 9.4,
       "p50": 10.1,
       "p90": 10.4,
@@ -869,7 +855,7 @@
     },
     {
       "timestamp": "2026-12-23T00:00:00",
-      "step_hour": 48,
+      "step_hour": 47,
       "p10": 8.6,
       "p50": 9.3,
       "p90": 10.1,
@@ -878,6 +864,20 @@
       "wind_speed_10m": 11.3,
       "wind_direction_10m": 63.0,
       "boundary_layer_height": 245.0,
+      "category": "ดีมาก",
+      "color": "#0EA5E9"
+    },
+    {
+      "timestamp": "2026-12-23T01:00:00",
+      "step_hour": 48,
+      "p10": 8.0,
+      "p50": 8.6,
+      "p90": 9.4,
+      "temperature_2m": 24.4,
+      "relative_humidity_2m": 72.0,
+      "wind_speed_10m": 11.2,
+      "wind_direction_10m": 62.0,
+      "boundary_layer_height": 210.0,
       "category": "ดีมาก",
       "color": "#0EA5E9"
     }

@@ -21,6 +21,7 @@ from ml.features import (
     FEATURE_SHORT_NAME_TH,
     TARGET_COL,
     WEATHER_COLS,
+    build_features,
     build_single_step_features,
     fill_missing_causal,
     get_feature_columns,
@@ -118,21 +119,55 @@ def _format_feature_value(feature: str, val: float) -> str:
     return f"{val:.2f}"
 
 
+def _is_valid_exercise_window(
+    slice_w: list[dict[str, Any]],
+    start_hour_min: int = 5,
+    end_hour_max: int = 21,
+) -> bool:
+    """Return True if all hourly slots lie strictly within [05:00, 21:00]."""
+    for idx, item in enumerate(slice_w):
+        ts = pd.Timestamp(item["timestamp"])
+        if ts.hour < start_hour_min or ts.hour >= end_hour_max:
+            return False
+        if idx > 0:
+            prev_ts = pd.Timestamp(slice_w[idx - 1]["timestamp"])
+            if (ts - prev_ts) != pd.Timedelta(hours=1):
+                return False
+    last_end = pd.Timestamp(slice_w[-1]["timestamp"]) + pd.Timedelta(hours=1)
+    # Last slot end hour must be <= 21:00 (same calendar day as the last slot)
+    if last_end.date() != pd.Timestamp(slice_w[-1]["timestamp"]).date() and end_hour_max < 24:
+        return False
+    return True
+
+
 def _find_best_exercise_window(
-    forecast_next_24h: list[dict[str, Any]], window_size: int = 3
+    forecast_next_24h: list[dict[str, Any]],
+    window_size: int = 3,
+    start_hour_min: int = 5,
+    end_hour_max: int = 21,
 ) -> dict[str, Any]:
-    if len(forecast_next_24h) < window_size:
-        window = forecast_next_24h
-    else:
-        best_start = 0
-        best_avg = float("inf")
+    candidates: list[list[dict[str, Any]]] = []
+    if len(forecast_next_24h) >= window_size:
         for i in range(len(forecast_next_24h) - window_size + 1):
             slice_w = forecast_next_24h[i : i + window_size]
-            avg_p50 = float(np.mean([item["p50"] for item in slice_w]))
-            if avg_p50 < best_avg:
-                best_avg = avg_p50
-                best_start = i
-        window = forecast_next_24h[best_start : best_start + window_size]
+            if _is_valid_exercise_window(
+                slice_w, start_hour_min=start_hour_min, end_hour_max=end_hour_max
+            ):
+                candidates.append(slice_w)
+
+    if candidates:
+        window = min(
+            candidates,
+            key=lambda w: float(np.mean([item["p50"] for item in w])),
+        )
+    elif len(forecast_next_24h) >= window_size:
+        # Fallback if input slice somehow has no daytime window
+        window = min(
+            (forecast_next_24h[i : i + window_size] for i in range(len(forecast_next_24h) - window_size + 1)),
+            key=lambda w: float(np.mean([item["p50"] for item in w])),
+        )
+    else:
+        window = forecast_next_24h
 
     avg_pm25 = float(np.mean([item["p50"] for item in window]))
     min_pm25 = float(np.min([item["p50"] for item in window]))
@@ -179,6 +214,209 @@ def _load_models(models_dir: Path, quantiles: list[str]) -> dict[str, xgb.Booste
     return models
 
 
+def _load_prediction_log(log_path: Path) -> dict[str, dict[str, Any]]:
+    if not log_path.exists():
+        return {}
+    try:
+        with log_path.open("r", encoding="utf-8") as f:
+            payload = json.load(f)
+        entries = payload.get("entries", {})
+        return entries if isinstance(entries, dict) else {}
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] Failed to read {log_path} ({exc}); starting fresh log.")
+        return {}
+
+
+def _update_log_and_build_accuracy_7d(
+    merged: pd.DataFrame,
+    anchor_hour: pd.Timestamp,
+    forecast_points: list[dict[str, Any]],
+    models: dict[str, xgb.Booster],
+    lag_hours: list[int],
+    rolling_windows: list[int],
+    feature_cols: list[str],
+    generated_at: str,
+    log_path: Path,
+    accuracy_path: Path,
+    location: dict[str, Any],
+    hours_window: int = 168,
+    retention_days: int = 10,
+) -> dict[str, Any]:
+    """Persist live predictions, backfill missing past 7d hours causally, and write accuracy_7d.json."""
+    entries = _load_prediction_log(log_path)
+
+    # 1) Save the newly generated live forecast points into the log (overwriting backfill or older live)
+    for pt in forecast_points:
+        ts_key = pt["timestamp"]
+        entries[ts_key] = {
+            "target_time": ts_key,
+            "predicted_at": generated_at,
+            "p10": pt["p10"],
+            "p50": pt["p50"],
+            "p90": pt["p90"],
+            "source": "live",
+        }
+
+    # 2) Identify the exact 7-day (168h) historical evaluation window ending at anchor_hour
+    eval_start = anchor_hour - pd.Timedelta(hours=hours_window - 1)
+    eval_timestamps = [
+        eval_start + pd.Timedelta(hours=offset) for offset in range(hours_window)
+    ]
+
+    # 3) Strictly causal backfill for any missing past hour in the 7-day window
+    missing_ts = [
+        ts for ts in eval_timestamps if ts.strftime("%Y-%m-%dT%H:%M:%S") not in entries
+    ]
+    if missing_ts:
+        max_lookback = max(max(lag_hours), max(rolling_windows))
+        hist_slice_start = eval_start - pd.Timedelta(hours=max_lookback)
+        hist_df = merged.loc[hist_slice_start:anchor_hour].copy()
+        feat_df = build_features(
+            hist_df,
+            lag_hours=lag_hours,
+            rolling_windows=rolling_windows,
+            drop_na=False,
+        )
+
+        # Backfill only rows where all required features are valid
+        valid_missing = [
+            ts for ts in missing_ts
+            if ts in feat_df.index and not feat_df.loc[ts, feature_cols].isna().any()
+        ]
+        if valid_missing:
+            X_bf = feat_df.loc[valid_missing, feature_cols]
+            dbf = xgb.DMatrix(X_bf, feature_names=feature_cols)
+            bf_p10 = models["p10"].predict(dbf)
+            bf_p50 = models["p50"].predict(dbf)
+            bf_p90 = models["p90"].predict(dbf)
+
+            for i, ts in enumerate(valid_missing):
+                ts_key = ts.strftime("%Y-%m-%dT%H:%M:%S")
+                # Never overwrite an existing live entry
+                if ts_key in entries and entries[ts_key].get("source") == "live":
+                    continue
+                p10_v, p50_v, p90_v = sorted(
+                    [max(0.0, float(bf_p10[i])), max(0.0, float(bf_p50[i])), max(0.0, float(bf_p90[i]))]
+                )
+                entries[ts_key] = {
+                    "target_time": ts_key,
+                    "predicted_at": generated_at,
+                    "p10": round(p10_v, 1),
+                    "p50": round(p50_v, 1),
+                    "p90": round(p90_v, 1),
+                    "source": "backfill",
+                }
+
+    # 4) Prune entries older than retention_days relative to anchor_hour
+    cutoff = anchor_hour - pd.Timedelta(days=retention_days)
+    pruned_entries = {
+        k: v
+        for k, v in sorted(entries.items())
+        if pd.Timestamp(k) >= cutoff
+    }
+
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("w", encoding="utf-8") as f:
+        json.dump(
+            {
+                "updated_at": generated_at,
+                "retention_days": retention_days,
+                "total_entries": len(pruned_entries),
+                "entries": pruned_entries,
+            },
+            f,
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    # 5) Match past 168h actuals vs logged/backfilled predictions
+    series: list[dict[str, Any]] = []
+    actuals: list[float] = []
+    preds: list[float] = []
+    in_band: list[bool] = []
+    live_count = 0
+    backfill_count = 0
+
+    for ts in eval_timestamps:
+        ts_key = ts.strftime("%Y-%m-%dT%H:%M:%S")
+        entry = pruned_entries.get(ts_key)
+        if not entry or ts not in merged.index:
+            continue
+        actual_raw = merged.loc[ts, TARGET_COL]
+        if pd.isna(actual_raw):
+            continue
+
+        actual_val = round(max(0.0, float(actual_raw)), 1)
+        p10_v = float(entry["p10"])
+        p50_v = float(entry["p50"])
+        p90_v = float(entry["p90"])
+        abs_err = round(abs(actual_val - p50_v), 1)
+        covered = bool(p10_v <= actual_val <= p90_v)
+        src = str(entry.get("source", "backfill"))
+
+        if src == "live":
+            live_count += 1
+        else:
+            backfill_count += 1
+
+        actuals.append(actual_val)
+        preds.append(p50_v)
+        in_band.append(covered)
+
+        series.append(
+            {
+                "timestamp": ts_key,
+                "actual": actual_val,
+                "p10": p10_v,
+                "p50": p50_v,
+                "p90": p90_v,
+                "abs_error": abs_err,
+                "in_interval": covered,
+                "source": src,
+            }
+        )
+
+    if actuals:
+        actual_arr = np.asarray(actuals, dtype=float)
+        pred_arr = np.asarray(preds, dtype=float)
+        mae_7d = float(np.mean(np.abs(actual_arr - pred_arr)))
+        rmse_7d = float(np.sqrt(np.mean((actual_arr - pred_arr) ** 2)))
+        coverage_7d = float(np.mean(in_band) * 100.0)
+    else:
+        mae_7d = 0.0
+        rmse_7d = 0.0
+        coverage_7d = 0.0
+
+    accuracy_payload: dict[str, Any] = {
+        "updated_at": generated_at,
+        "location": location,
+        "window_hours": len(series),
+        "expected_hours": hours_window,
+        "start_time": series[0]["timestamp"] if series else None,
+        "end_time": series[-1]["timestamp"] if series else None,
+        "mae_7d": round(mae_7d, 2),
+        "rmse_7d": round(rmse_7d, 2),
+        "coverage_7d": round(coverage_7d, 1),
+        "live_logged_hours": live_count,
+        "backfill_hours": backfill_count,
+        "series": series,
+    }
+
+    accuracy_path.parent.mkdir(parents=True, exist_ok=True)
+    with accuracy_path.open("w", encoding="utf-8") as f:
+        json.dump(accuracy_payload, f, ensure_ascii=False, indent=2)
+
+    print(
+        f"[info] 7-day Accuracy Tracker written to {accuracy_path} "
+        f"({len(series)}h matched | live={live_count}h, backfill={backfill_count}h)"
+    )
+    print(
+        f"[info] 7d Metrics: MAE={mae_7d:.2f} µg/m³, RMSE={rmse_7d:.2f} µg/m³, "
+        f"Coverage(p10-p90)={coverage_7d:.1f}%"
+    )
+    return accuracy_payload
+
+
 def predict() -> dict[str, Any]:
     cfg = load_config()
     loc = cfg["location"]
@@ -201,12 +439,12 @@ def predict() -> dict[str, Any]:
         with metrics_path.open("r", encoding="utf-8") as f:
             metrics = json.load(f)
 
-    # Fetch 3 past days & 4 forecast days to guarantee >= 48h past & >= 48h future at any hour
+    # Fetch 10 past days & 4 forecast days so we have >= 168h (7d) + lag lookback & >= 48h future
     aq_df, wx_df = fetch_forecast_data(
         latitude=float(loc["latitude"]),
         longitude=float(loc["longitude"]),
         timezone=timezone,
-        past_days=3,
+        past_days=10,
         forecast_days=4,
     )
 
@@ -377,11 +615,37 @@ def predict() -> dict[str, Any]:
         for ts, row in hist_df.tail(24).iterrows()
     ]
 
-    best_window = _find_best_exercise_window(forecast_points[:24], window_size=3)
+    best_window = _find_best_exercise_window(
+        forecast_points[:24], window_size=3, start_hour_min=5, end_hour_max=21
+    )
+
+    generated_at = pd.Timestamp.now(tz=timezone).isoformat()
+
+    log_path = resolve_project_path(
+        cfg["paths"].get("prediction_log", "ml/data/prediction_log.json")
+    )
+    accuracy_path = resolve_project_path(
+        cfg["paths"].get("accuracy_output", "web/public/data/accuracy_7d.json")
+    )
+    _update_log_and_build_accuracy_7d(
+        merged=merged,
+        anchor_hour=anchor_hour,
+        forecast_points=forecast_points,
+        models=models,
+        lag_hours=lag_hours,
+        rolling_windows=rolling_windows,
+        feature_cols=feature_cols,
+        generated_at=generated_at,
+        log_path=log_path,
+        accuracy_path=accuracy_path,
+        location=loc,
+        hours_window=168,
+        retention_days=10,
+    )
 
     next_24_vals = [p["p50"] for p in forecast_points[:24]]
     output: dict[str, Any] = {
-        "generated_at": pd.Timestamp.now(tz=timezone).isoformat(),
+        "generated_at": generated_at,
         "anchor_time": anchor_hour.strftime("%Y-%m-%dT%H:%M:%S"),
         "location": loc,
         "thresholds": cfg["thresholds"],

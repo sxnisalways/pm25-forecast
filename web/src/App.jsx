@@ -4,10 +4,12 @@ import HeaderStatusCard from './components/HeaderStatusCard.jsx'
 import ForecastChartCard from './components/ForecastChartCard.jsx'
 import ShapExplainCard from './components/ShapExplainCard.jsx'
 import ExerciseWindowCard from './components/ExerciseWindowCard.jsx'
+import AccuracyTrackerCard from './components/AccuracyTrackerCard.jsx'
 import ModelFooter from './components/ModelFooter.jsx'
 
 export default function App() {
   const [data, setData] = useState(null)
+  const [accuracy, setAccuracy] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -15,14 +17,22 @@ export default function App() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`/data/forecast.json?t=${Date.now()}`, {
-        cache: 'no-store',
-      })
-      if (!res.ok) {
-        throw new Error(`ไม่สามารถโหลดข้อมูลได้ (HTTP ${res.status})`)
+      const ts = Date.now()
+      const [fcRes, accRes] = await Promise.all([
+        fetch(`/data/forecast.json?t=${ts}`, { cache: 'no-store' }),
+        fetch(`/data/accuracy_7d.json?t=${ts}`, { cache: 'no-store' }).catch(() => null),
+      ])
+      if (!fcRes.ok) {
+        throw new Error(`ไม่สามารถโหลดข้อมูลได้ (HTTP ${fcRes.status})`)
       }
-      const json = await res.json()
+      const json = await fcRes.json()
       setData(json)
+      if (accRes && accRes.ok) {
+        const accJson = await accRes.json()
+        setAccuracy(accJson)
+      } else {
+        setAccuracy(null)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'เกิดข้อผิดพลาดในการโหลดข้อมูล')
     } finally {
@@ -79,6 +89,8 @@ export default function App() {
           <ShapExplainCard factors={data.shap_top_factors} />
           <ExerciseWindowCard windowInfo={data.best_exercise_window} />
         </div>
+
+        <AccuracyTrackerCard accuracy={accuracy} />
 
         <ModelFooter
           metrics={data.model_metrics}

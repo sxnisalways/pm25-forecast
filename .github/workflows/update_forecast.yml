@@ -28,14 +28,15 @@ jobs:
       - name: Run PM2.5 forecast pipeline
         run: python ml/predict.py
 
-      - name: Commit and push updated forecast.json
+      - name: Commit and push updated forecast & accuracy data
         run: |
-          if [ -n "$(git status --porcelain web/public/data/forecast.json)" ]; then
+          CHANGED=$(git status --porcelain web/public/data/forecast.json web/public/data/accuracy_7d.json ml/data/prediction_log.json)
+          if [ -n "$CHANGED" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add web/public/data/forecast.json
-            git commit -m "chore(forecast): update PM2.5 forecast $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git add web/public/data/forecast.json web/public/data/accuracy_7d.json ml/data/prediction_log.json
+            git commit -m "chore(forecast): update PM2.5 forecast & 7d accuracy $(date -u '+%Y-%m-%d %H:%M UTC')"
             git push
           else
-            echo "No changes in forecast.json; skipping commit."
+            echo "No changes in forecast or accuracy data; skipping commit."
           fi

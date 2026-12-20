@@ -19,7 +19,7 @@ export default function ExerciseWindowCard({ windowInfo }) {
                 ช่วงเวลาแนะนำสำหรับออกกำลังกายกลางแจ้ง
               </h2>
               <p className="mt-0.5 text-xs text-slate-500">
-                ช่วง {windowInfo.hours} ชั่วโมงต่อเนื่องที่ค่า PM2.5 (p50) ต่ำที่สุดใน 24 ชม. ข้างหน้า
+                ช่วง {windowInfo.hours} ชั่วโมงต่อเนื่องที่ค่า PM2.5 (p50) ต่ำที่สุดในช่วง 05:00–21:00 น.
               </p>
             </div>
           </div>
