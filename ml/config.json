@@ -7,11 +7,13 @@
     "timezone": "Asia/Bangkok"
   },
   "data": {
-    "train_days": 365,
+    "train_days": 730,
     "past_hours_for_forecast": 48,
     "forecast_hours": 48
   },
   "model": {
+    "version": "v4",
+    "horizons": [1, 6, 12, 24, 36, 48],
     "n_splits": 5,
     "quantiles": {
       "p10": 0.1,

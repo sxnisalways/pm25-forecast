@@ -1,14 +1,16 @@
 {
-  "model_version": "v3",
-  "model_label": "v3: Delta XGBoost + CQR + Ventilation Index",
-  "target_mode": "delta (pm2_5 - pm2_5_lag_1h)",
-  "sample_weighting": {
-    "high_pm_threshold": 37.5,
-    "high_pm_weight": 3.0,
-    "normal_weight": 1.0,
-    "high_pm_rows": 183
-  },
-  "trained_at": "2026-12-21T01:29:18.357912+07:00",
+  "model_version": "v4",
+  "model_label": "v4: Multi-Horizon Ensemble (XGB + LGBM) + CQR",
+  "target_mode": "direct_multi_horizon_delta (pm2_5(t+h) - pm2_5(t))",
+  "horizons": [
+    1,
+    6,
+    12,
+    24,
+    36,
+    48
+  ],
+  "trained_at": "2026-12-21T02:02:33.649129+07:00",
   "location": {
     "name": "บางแสน, ชลบุรี",
     "name_en": "Bangsaen, Chonburi",
@@ -16,11 +18,10 @@
     "longitude": 100.9248,
     "timezone": "Asia/Bangkok"
   },
-  "cv_strategy": "TimeSeriesSplit(n_splits=5)",
-  "train_rows": 8736,
-  "prod_train_rows": 7425,
-  "calibration_rows": 1311,
-  "data_start": "2025-12-22 00:00",
+  "cv_strategy": "Chronological 85% Train / 15% Calibration (2-year dataset)",
+  "train_rows": 17520,
+  "train_days": 730,
+  "data_start": "2024-12-21 00:00",
   "data_end": "2026-12-20 23:00",
   "features": [
     "temperature_2m",
@@ -36,6 +37,7 @@
     "hour_cos",
     "month_sin",
     "month_cos",
+    "pm2_5_curr",
     "pm2_5_lag_1h",
     "pm2_5_lag_3h",
     "pm2_5_lag_6h",
@@ -46,100 +48,157 @@
     "pm25_diff_1h",
     "pm25_diff_3h"
   ],
-  "mae": 0.713,
-  "rmse": 1.529,
-  "high_pm_mae": 1.698,
-  "raw_coverage": 0.7315,
-  "raw_coverage_pct": 73.2,
-  "cqr_coverage": 0.8009,
-  "cqr_coverage_pct": 80.1,
-  "cv_raw_coverage_pct": 77.4,
-  "cv_cqr_coverage_pct": 84.5,
-  "interval_coverage": 0.8009,
-  "interval_coverage_pct": 80.1,
-  "q_hat": 0.1543,
-  "cqr_alpha": 0.2,
-  "cqr_target_coverage_pct": 80.0,
-  "q_level": 0.80061,
-  "mean_interval_width_raw": 2.063,
-  "mean_interval_width_cal_raw": 2.378,
-  "mean_interval_width_cal_cqr": 2.687,
-  "calibration_metrics": {
-    "start": "2026-10-27 09:00",
-    "end": "2026-12-20 23:00",
-    "mae": 0.961,
-    "rmse": 2.012,
-    "high_pm_mae": 2.511,
-    "raw_coverage_pct": 73.2,
-    "cqr_coverage_pct": 80.1
+  "sample_weighting": {
+    "high_pm_threshold": 37.5,
+    "high_pm_weight": 3.0,
+    "normal_weight": 1.0
   },
-  "folds": [
-    {
-      "fold": 1,
-      "train_size": 1456,
-      "val_size": 1456,
-      "val_start": "2026-02-20 16:00",
-      "val_end": "2026-04-22 07:00",
-      "mae": 0.866,
-      "rmse": 1.778,
-      "high_pm_mae": 1.272,
-      "raw_coverage": 0.7891,
-      "mean_interval_width": 2.832
+  "best_params_file": "ml/models/best_params.json",
+  "q_hat_by_horizon": {
+    "1": 0.0968,
+    "6": 1.4351,
+    "12": 1.8581,
+    "24": 2.2336,
+    "36": 2.7054,
+    "48": 3.255
+  },
+  "ensemble_weights_by_horizon": {
+    "1": {
+      "w_xgb": 0.1,
+      "w_lgbm": 0.9
     },
-    {
-      "fold": 2,
-      "train_size": 2912,
-      "val_size": 1456,
-      "val_start": "2026-04-22 08:00",
-      "val_end": "2026-06-21 23:00",
-      "mae": 0.602,
-      "rmse": 1.103,
-      "high_pm_mae": 0.935,
-      "raw_coverage": 0.7747,
-      "mean_interval_width": 1.795
+    "6": {
+      "w_xgb": 0.0,
+      "w_lgbm": 1.0
     },
-    {
-      "fold": 3,
-      "train_size": 4368,
-      "val_size": 1456,
-      "val_start": "2026-06-22 00:00",
-      "val_end": "2026-08-21 15:00",
-      "mae": 0.427,
-      "rmse": 0.786,
-      "high_pm_mae": null,
-      "raw_coverage": 0.8084,
-      "mean_interval_width": 1.452
+    "12": {
+      "w_xgb": 0.1,
+      "w_lgbm": 0.9
     },
-    {
-      "fold": 4,
-      "train_size": 5824,
-      "val_size": 1456,
-      "val_start": "2026-08-21 16:00",
-      "val_end": "2026-10-21 07:00",
-      "mae": 0.719,
-      "rmse": 1.608,
-      "high_pm_mae": 2.253,
-      "raw_coverage": 0.7589,
-      "mean_interval_width": 1.884
+    "24": {
+      "w_xgb": 0.65,
+      "w_lgbm": 0.35
     },
-    {
-      "fold": 5,
-      "train_size": 7280,
-      "val_size": 1456,
-      "val_start": "2026-10-21 08:00",
-      "val_end": "2026-12-20 23:00",
-      "mae": 0.951,
-      "rmse": 2.027,
-      "high_pm_mae": 2.176,
-      "raw_coverage": 0.7383,
-      "mean_interval_width": 2.355
+    "36": {
+      "w_xgb": 0.7,
+      "w_lgbm": 0.3
+    },
+    "48": {
+      "w_xgb": 1.0,
+      "w_lgbm": 0.0
     }
-  ],
-  "target_stats": {
-    "mean": 12.67,
-    "std": 8.99,
-    "min": 0.1,
-    "max": 71.7
   },
-  "source": "Open-Meteo Air Quality (CAMS) + Weather API (incl. precipitation & surface_pressure)"
+  "horizon_metrics": {
+    "1": {
+      "horizon_hours": 1,
+      "train_rows": 14870,
+      "calibration_rows": 2625,
+      "high_pm_rows": 616,
+      "mae": 0.848,
+      "rmse": 1.859,
+      "high_pm_mae": 2.2,
+      "xgb_mae": 0.86,
+      "lgbm_mae": 0.848,
+      "w_xgb": 0.1,
+      "w_lgbm": 0.9,
+      "raw_coverage_pct": 74.6,
+      "cqr_coverage_pct": 80.0,
+      "q_hat": 0.0968,
+      "mean_interval_width": 2.424
+    },
+    "6": {
+      "horizon_hours": 6,
+      "train_rows": 14866,
+      "calibration_rows": 2624,
+      "high_pm_rows": 616,
+      "mae": 3.887,
+      "rmse": 5.441,
+      "high_pm_mae": 14.273,
+      "xgb_mae": 3.977,
+      "lgbm_mae": 3.887,
+      "w_xgb": 0.0,
+      "w_lgbm": 1.0,
+      "raw_coverage_pct": 64.2,
+      "cqr_coverage_pct": 80.1,
+      "q_hat": 1.4351,
+      "mean_interval_width": 12.499
+    },
+    "12": {
+      "horizon_hours": 12,
+      "train_rows": 14861,
+      "calibration_rows": 2623,
+      "high_pm_rows": 616,
+      "mae": 4.767,
+      "rmse": 6.505,
+      "high_pm_mae": 20.154,
+      "xgb_mae": 4.864,
+      "lgbm_mae": 4.768,
+      "w_xgb": 0.1,
+      "w_lgbm": 0.9,
+      "raw_coverage_pct": 60.8,
+      "cqr_coverage_pct": 80.1,
+      "q_hat": 1.8581,
+      "mean_interval_width": 15.1
+    },
+    "24": {
+      "horizon_hours": 24,
+      "train_rows": 14851,
+      "calibration_rows": 2621,
+      "high_pm_rows": 616,
+      "mae": 5.314,
+      "rmse": 6.998,
+      "high_pm_mae": 20.976,
+      "xgb_mae": 5.324,
+      "lgbm_mae": 5.349,
+      "w_xgb": 0.65,
+      "w_lgbm": 0.35,
+      "raw_coverage_pct": 60.5,
+      "cqr_coverage_pct": 80.0,
+      "q_hat": 2.2336,
+      "mean_interval_width": 16.982
+    },
+    "36": {
+      "horizon_hours": 36,
+      "train_rows": 14841,
+      "calibration_rows": 2619,
+      "high_pm_rows": 616,
+      "mae": 5.908,
+      "rmse": 7.565,
+      "high_pm_mae": 21.18,
+      "xgb_mae": 5.917,
+      "lgbm_mae": 5.959,
+      "w_xgb": 0.7,
+      "w_lgbm": 0.3,
+      "raw_coverage_pct": 57.2,
+      "cqr_coverage_pct": 80.1,
+      "q_hat": 2.7054,
+      "mean_interval_width": 18.307
+    },
+    "48": {
+      "horizon_hours": 48,
+      "train_rows": 14830,
+      "calibration_rows": 2618,
+      "high_pm_rows": 616,
+      "mae": 5.732,
+      "rmse": 7.435,
+      "high_pm_mae": 22.146,
+      "xgb_mae": 5.732,
+      "lgbm_mae": 5.877,
+      "w_xgb": 1.0,
+      "w_lgbm": 0.0,
+      "raw_coverage_pct": 51.8,
+      "cqr_coverage_pct": 80.1,
+      "q_hat": 3.255,
+      "mean_interval_width": 18.644
+    }
+  },
+  "mae": 5.314,
+  "rmse": 6.998,
+  "high_pm_mae": 20.976,
+  "q_hat": 2.2336,
+  "raw_coverage_pct": 61.5,
+  "cqr_coverage_pct": 80.1,
+  "interval_coverage_pct": 80.1,
+  "cqr_target_coverage_pct": 80.0,
+  "source": "Open-Meteo Air Quality (CAMS) + Weather API (2-year chunked fetch)"
 }

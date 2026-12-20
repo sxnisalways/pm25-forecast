@@ -44,7 +44,7 @@ export default function HeaderStatusCard({ data }) {
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             พิกัด {location.latitude.toFixed(4)}°N, {location.longitude.toFixed(4)}°E •
-            แบบจำลอง v3: Delta XGBoost + CQR + Ventilation Index
+            แบบจำลอง v4: Multi-Horizon Ensemble (XGB + LGBM) + CQR
           </p>
         </div>
 

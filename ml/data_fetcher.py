@@ -27,12 +27,12 @@ WEATHER_HOURLY_VARS = [
 def _get_json_with_retry(
     url: str,
     params: dict[str, Any],
-    timeout: int = 30,
+    timeout: int = 45,
     max_retries: int = 4,
     backoff_seconds: float = 2.0,
 ) -> dict[str, Any]:
     last_err: Exception | None = None
-    headers = {"User-Agent": "pm25-forecast-bansaen/1.0"}
+    headers = {"User-Agent": "pm25-forecast-bangsaen/4.0"}
     for attempt in range(1, max_retries + 1):
         try:
             resp = requests.get(url, params=params, headers=headers, timeout=timeout)
@@ -66,32 +66,20 @@ def _hourly_json_to_df(payload: dict[str, Any], columns: list[str]) -> pd.DataFr
     return df
 
 
-def fetch_training_data(
+def _fetch_chunk(
     latitude: float,
     longitude: float,
-    timezone: str = "Asia/Bangkok",
-    days: int = 365,
-    end_date: date | None = None,
-) -> pd.DataFrame:
-    """Fetch 1 year (default 365 days) of hourly Air Quality + Weather data and merge by timestamp."""
-    if end_date is None:
-        # Use yesterday in local timezone to avoid incomplete current-day hours
-        now_local = pd.Timestamp.now(tz=timezone)
-        end_date = now_local.date() - timedelta(days=1)
-    start_date = end_date - timedelta(days=days - 1)
-
-    print(
-        f"[info] Fetching {days} days of historical data "
-        f"({start_date} to {end_date}) for ({latitude}, {longitude}) [{timezone}]..."
-    )
-
+    timezone: str,
+    chunk_start: date,
+    chunk_end: date,
+) -> tuple[pd.DataFrame, str]:
     aq_params = {
         "latitude": latitude,
         "longitude": longitude,
         "hourly": ",".join(AQ_HOURLY_VARS),
         "timezone": timezone,
-        "start_date": start_date.isoformat(),
-        "end_date": end_date.isoformat(),
+        "start_date": chunk_start.isoformat(),
+        "end_date": chunk_end.isoformat(),
     }
     aq_payload = _get_json_with_retry(AQ_API_URL, aq_params, timeout=45)
     aq_df = _hourly_json_to_df(aq_payload, AQ_HOURLY_VARS)
@@ -101,8 +89,8 @@ def fetch_training_data(
         "longitude": longitude,
         "hourly": ",".join(WEATHER_HOURLY_VARS),
         "timezone": timezone,
-        "start_date": start_date.isoformat(),
-        "end_date": end_date.isoformat(),
+        "start_date": chunk_start.isoformat(),
+        "end_date": chunk_end.isoformat(),
     }
     try:
         wx_payload = _get_json_with_retry(
@@ -118,9 +106,59 @@ def fetch_training_data(
 
     wx_df = _hourly_json_to_df(wx_payload, WEATHER_HOURLY_VARS)
     merged = aq_df.join(wx_df, how="inner").sort_index()
+    return merged, wx_source
+
+
+def fetch_training_data(
+    latitude: float,
+    longitude: float,
+    timezone: str = "Asia/Bangkok",
+    days: int = 730,
+    end_date: date | None = None,
+    chunk_days: int = 180,
+) -> pd.DataFrame:
+    """Fetch historical Air Quality + Weather data (chunked by ~6 months to avoid rate limits)."""
+    if end_date is None:
+        now_local = pd.Timestamp.now(tz=timezone)
+        end_date = now_local.date() - timedelta(days=1)
+    start_date = end_date - timedelta(days=days - 1)
+
+    print(
+        f"[info] Fetching {days} days of historical data "
+        f"({start_date} to {end_date}) in {chunk_days}-day chunks "
+        f"for ({latitude}, {longitude}) [{timezone}]..."
+    )
+
+    chunks: list[pd.DataFrame] = []
+    sources: set[str] = set()
+    cur_start = start_date
+    chunk_idx = 0
+
+    while cur_start <= end_date:
+        cur_end = min(end_date, cur_start + timedelta(days=chunk_days - 1))
+        chunk_idx += 1
+        print(f"[info]   chunk {chunk_idx}: {cur_start} .. {cur_end}")
+        try:
+            df_chunk, wx_src = _fetch_chunk(latitude, longitude, timezone, cur_start, cur_end)
+            chunks.append(df_chunk)
+            sources.add(wx_src)
+        except Exception as exc:  # noqa: BLE001
+            # If a 180-day chunk fails, retry once after a short backoff
+            print(f"[warn] chunk {chunk_idx} failed ({exc}); waiting 5s and retrying...")
+            time.sleep(5.0)
+            df_chunk, wx_src = _fetch_chunk(latitude, longitude, timezone, cur_start, cur_end)
+            chunks.append(df_chunk)
+            sources.add(wx_src)
+
+        cur_start = cur_end + timedelta(days=1)
+        if cur_start <= end_date:
+            time.sleep(1.0)
+
+    merged = pd.concat(chunks).sort_index()
+    merged = merged[~merged.index.duplicated(keep="last")]
     print(
         f"[info] Merged training dataset: {len(merged)} hourly rows "
-        f"({merged.index.min()} .. {merged.index.max()}) [weather source: {wx_source}]"
+        f"({merged.index.min()} .. {merged.index.max()}) [weather sources: {', '.join(sorted(sources))}]"
     )
     return merged
 
@@ -129,7 +167,7 @@ def fetch_forecast_data(
     latitude: float,
     longitude: float,
     timezone: str = "Asia/Bangkok",
-    past_days: int = 3,
+    past_days: int = 10,
     forecast_days: int = 4,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Fetch recent observed AQ + Weather and upcoming Weather forecast."""

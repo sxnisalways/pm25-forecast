@@ -17,7 +17,7 @@ WEATHER_COLS = [
     "surface_pressure",
 ]
 
-BASE_FEATURE_COLS = [
+TARGET_WEATHER_FEATURES = [
     "temperature_2m",
     "relative_humidity_2m",
     "wind_speed_10m",
@@ -39,13 +39,18 @@ DIFF_FEATURE_COLS = [
 ]
 
 
-def get_feature_columns(
+def get_horizon_feature_columns(
     lag_hours: Sequence[int] = (1, 3, 6, 12, 24),
     rolling_windows: Sequence[int] = (6, 24),
 ) -> list[str]:
-    lag_cols = [f"pm2_5_lag_{h}h" for h in lag_hours]
-    roll_cols = [f"pm2_5_roll_mean_{w}h" for w in rolling_windows]
-    return BASE_FEATURE_COLS + lag_cols + roll_cols + DIFF_FEATURE_COLS
+    """Ordered feature list shared across training, live prediction, and backfill."""
+    pm25_state_cols = (
+        ["pm2_5_curr"]
+        + [f"pm2_5_lag_{h}h" for h in lag_hours]
+        + [f"pm2_5_roll_mean_{w}h" for w in rolling_windows]
+        + DIFF_FEATURE_COLS
+    )
+    return TARGET_WEATHER_FEATURES + pm25_state_cols
 
 
 def fill_missing_causal(df: pd.DataFrame, columns: Iterable[str]) -> pd.DataFrame:
@@ -63,33 +68,22 @@ def fill_missing_causal(df: pd.DataFrame, columns: Iterable[str]) -> pd.DataFram
     return out
 
 
-def add_physics_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Add physics-informed atmospheric dispersion features."""
-    out = df.copy()
-    out["ventilation_index"] = out["wind_speed_10m"] * out["boundary_layer_height"]
+def prepare_base_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+    """Prepare hourly dataframe with causal imputation, physics, wind vectors, and cyclical time."""
+    numeric_cols = [TARGET_COL, "pm10"] + WEATHER_COLS
+    out = fill_missing_causal(df, numeric_cols)
     out["precipitation"] = out["precipitation"].clip(lower=0.0)
-    return out
+    out["ventilation_index"] = out["wind_speed_10m"] * out["boundary_layer_height"]
 
-
-def add_wind_vectors(df: pd.DataFrame) -> pd.DataFrame:
-    """Convert wind speed and direction (meteorological degrees) into u/v components."""
-    out = df.copy()
     wind_dir_rad = np.deg2rad(out["wind_direction_10m"])
-    # Standard meteorological convention: direction is where the wind blows FROM.
     out["wind_u"] = -out["wind_speed_10m"] * np.sin(wind_dir_rad)
     out["wind_v"] = -out["wind_speed_10m"] * np.cos(wind_dir_rad)
-    return out
 
-
-def add_cyclical_time_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Encode hour of day (0-23) and month of year (1-12) cyclically."""
-    out = df.copy()
     if not isinstance(out.index, pd.DatetimeIndex):
         raise ValueError("DataFrame index must be a DatetimeIndex")
 
     hours = out.index.hour.astype(float)
     months = out.index.month.astype(float)
-
     out["hour_sin"] = np.sin(2.0 * np.pi * hours / 24.0)
     out["hour_cos"] = np.cos(2.0 * np.pi * hours / 24.0)
     out["month_sin"] = np.sin(2.0 * np.pi * (months - 1.0) / 12.0)
@@ -97,113 +91,86 @@ def add_cyclical_time_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def add_pm25_lag_and_rolling_features(
-    df: pd.DataFrame,
-    lag_hours: Sequence[int] = (1, 3, 6, 12, 24),
-    rolling_windows: Sequence[int] = (6, 24),
-) -> pd.DataFrame:
-    """Add strictly causal PM2.5 lag, rolling mean, and momentum/rate-of-change features.
-
-    Note: rolling means are computed on `pm2_5.shift(1)` and diffs use strictly past lags
-    (`lag_1 - lag_2`, `lag_1 - lag_4`) so predicting hour `t` only sees PM2.5 up to `t - 1`.
-    """
-    out = df.copy()
-    for h in lag_hours:
-        out[f"pm2_5_lag_{h}h"] = out[TARGET_COL].shift(h)
-
-    past_pm25 = out[TARGET_COL].shift(1)
-    for w in rolling_windows:
-        out[f"pm2_5_roll_mean_{w}h"] = past_pm25.rolling(window=w, min_periods=w).mean()
-
-    lag_1 = out[TARGET_COL].shift(1)
-    lag_2 = out[TARGET_COL].shift(2)
-    lag_4 = out[TARGET_COL].shift(4)
-    out["pm25_diff_1h"] = lag_1 - lag_2
-    out["pm25_diff_3h"] = lag_1 - lag_4
-
-    return out
-
-
-def build_features(
-    df: pd.DataFrame,
+def build_horizon_dataset(
+    base_df: pd.DataFrame,
+    horizon: int,
     lag_hours: Sequence[int] = (1, 3, 6, 12, 24),
     rolling_windows: Sequence[int] = (6, 24),
     drop_na: bool = True,
 ) -> pd.DataFrame:
-    """Shared feature engineering pipeline for both training and inference."""
-    numeric_cols = [TARGET_COL, "pm10"] + WEATHER_COLS
-    out = fill_missing_causal(df, numeric_cols)
-    out = add_physics_features(out)
-    out = add_wind_vectors(out)
-    out = add_cyclical_time_features(out)
-    out = add_pm25_lag_and_rolling_features(
-        out, lag_hours=lag_hours, rolling_windows=rolling_windows
-    )
+    """Build a strictly leak-free direct multi-horizon dataset indexed by origin time `t`.
+
+    - Weather & cyclical time features are taken from target time `t + horizon` (forecasted at `t`).
+    - PM2.5 state features (`pm2_5_curr`, lags, rolling means, diffs) use ONLY observations <= `t`.
+    - Target `y_abs = pm2_5(t + horizon)` and `y_delta = pm2_5(t + horizon) - pm2_5(t)`.
+    """
+    out = pd.DataFrame(index=base_df.index)
+
+    # Target-time weather & cyclical time shifted backward by `horizon` so row `t` sees `t+h`
+    for col in TARGET_WEATHER_FEATURES:
+        out[col] = base_df[col].shift(-horizon)
+
+    # Origin-time PM2.5 state strictly up to `t`
+    pm25 = base_df[TARGET_COL]
+    out["pm2_5_curr"] = pm25
+    for h in lag_hours:
+        out[f"pm2_5_lag_{h}h"] = pm25.shift(h)
+
+    for w in rolling_windows:
+        out[f"pm2_5_roll_mean_{w}h"] = pm25.rolling(window=w, min_periods=w).mean()
+
+    out["pm25_diff_1h"] = pm25 - pm25.shift(1)
+    out["pm25_diff_3h"] = pm25 - pm25.shift(3)
+
+    # Targets
+    out["y_abs"] = pm25.shift(-horizon)
+    out["y_delta"] = out["y_abs"] - out["pm2_5_curr"]
 
     if drop_na:
-        required_cols = [TARGET_COL] + get_feature_columns(lag_hours, rolling_windows)
-        out = out.dropna(subset=required_cols)
+        feat_cols = get_horizon_feature_columns(lag_hours, rolling_windows)
+        out = out.dropna(subset=feat_cols + ["y_abs", "y_delta"])
 
     return out
 
 
-def build_single_step_features(
-    timestamp: pd.Timestamp,
-    weather_row: pd.Series,
-    pm25_history: dict[pd.Timestamp, float],
+def build_horizon_feature_row(
+    origin_ts: pd.Timestamp,
+    target_ts: pd.Timestamp,
+    base_df: pd.DataFrame,
     lag_hours: Sequence[int] = (1, 3, 6, 12, 24),
     rolling_windows: Sequence[int] = (6, 24),
 ) -> dict[str, float]:
-    """Compute a single feature row for recursive multi-step forecasting."""
-    wind_speed = float(weather_row["wind_speed_10m"])
-    wind_dir = float(weather_row["wind_direction_10m"])
-    blh = float(weather_row["boundary_layer_height"])
-    precipitation = max(0.0, float(weather_row["precipitation"]))
-    surface_pressure = float(weather_row["surface_pressure"])
-    wind_dir_rad = np.deg2rad(wind_dir)
+    """Compute a single horizon feature row matching `build_horizon_dataset` identically."""
+    if target_ts not in base_df.index:
+        raise KeyError(f"Missing target weather row at {target_ts}")
+    if origin_ts not in base_df.index:
+        raise KeyError(f"Missing origin PM2.5 row at {origin_ts}")
 
-    hour = float(timestamp.hour)
-    month = float(timestamp.month)
+    tgt_row = base_df.loc[target_ts]
+    pm25_series = base_df[TARGET_COL]
 
-    row: dict[str, float] = {
-        "temperature_2m": float(weather_row["temperature_2m"]),
-        "relative_humidity_2m": float(weather_row["relative_humidity_2m"]),
-        "wind_speed_10m": wind_speed,
-        "boundary_layer_height": blh,
-        "precipitation": precipitation,
-        "surface_pressure": surface_pressure,
-        "ventilation_index": float(wind_speed * blh),
-        "wind_u": float(-wind_speed * np.sin(wind_dir_rad)),
-        "wind_v": float(-wind_speed * np.cos(wind_dir_rad)),
-        "hour_sin": float(np.sin(2.0 * np.pi * hour / 24.0)),
-        "hour_cos": float(np.cos(2.0 * np.pi * hour / 24.0)),
-        "month_sin": float(np.sin(2.0 * np.pi * (month - 1.0) / 12.0)),
-        "month_cos": float(np.cos(2.0 * np.pi * (month - 1.0) / 12.0)),
-    }
+    row: dict[str, float] = {col: float(tgt_row[col]) for col in TARGET_WEATHER_FEATURES}
+
+    pm25_curr = float(pm25_series.loc[origin_ts])
+    row["pm2_5_curr"] = pm25_curr
 
     for h in lag_hours:
-        lag_ts = timestamp - pd.Timedelta(hours=h)
-        if lag_ts not in pm25_history:
-            raise KeyError(f"Missing required PM2.5 history for lag {h}h at {lag_ts}")
-        row[f"pm2_5_lag_{h}h"] = float(pm25_history[lag_ts])
+        lag_ts = origin_ts - pd.Timedelta(hours=h)
+        if lag_ts not in pm25_series.index or pd.isna(pm25_series.loc[lag_ts]):
+            raise KeyError(f"Missing PM2.5 lag {h}h at {lag_ts}")
+        row[f"pm2_5_lag_{h}h"] = float(pm25_series.loc[lag_ts])
 
     for w in rolling_windows:
-        vals = [
-            float(pm25_history[timestamp - pd.Timedelta(hours=step)])
-            for step in range(1, w + 1)
-        ]
-        row[f"pm2_5_roll_mean_{w}h"] = float(np.mean(vals))
+        start_w = origin_ts - pd.Timedelta(hours=w - 1)
+        window_vals = pm25_series.loc[start_w:origin_ts]
+        if len(window_vals) < w or window_vals.isna().any():
+            raise KeyError(f"Incomplete PM2.5 rolling window {w}h ending at {origin_ts}")
+        row[f"pm2_5_roll_mean_{w}h"] = float(window_vals.mean())
 
-    # Momentum / rate-of-change features (strictly causal)
-    for req_lag in (1, 2, 4):
-        lag_ts = timestamp - pd.Timedelta(hours=req_lag)
-        if lag_ts not in pm25_history:
-            raise KeyError(f"Missing required PM2.5 history for lag {req_lag}h at {lag_ts}")
-    lag_1_val = float(pm25_history[timestamp - pd.Timedelta(hours=1)])
-    lag_2_val = float(pm25_history[timestamp - pd.Timedelta(hours=2)])
-    lag_4_val = float(pm25_history[timestamp - pd.Timedelta(hours=4)])
-    row["pm25_diff_1h"] = float(lag_1_val - lag_2_val)
-    row["pm25_diff_3h"] = float(lag_1_val - lag_4_val)
+    t_minus_1 = origin_ts - pd.Timedelta(hours=1)
+    t_minus_3 = origin_ts - pd.Timedelta(hours=3)
+    row["pm25_diff_1h"] = float(pm25_curr - float(pm25_series.loc[t_minus_1]))
+    row["pm25_diff_3h"] = float(pm25_curr - float(pm25_series.loc[t_minus_3]))
 
     return row
 
@@ -252,6 +219,10 @@ FEATURE_LABELS_TH: dict[str, dict[str, str]] = {
     "relative_humidity_2m": {
         "high": "ความชื้นสูง เอื้อต่อการเกาะตัวของละอองฝุ่น",
         "low": "ความชื้นต่ำ อากาศแห้งกว่าปกติ",
+    },
+    "pm2_5_curr": {
+        "high": "ระดับฝุ่นตั้งต้นปัจจุบันสูง ส่งผลต่อระดับฝุ่นในอีก 24 ชม.",
+        "low": "ค่าฝุ่นตั้งต้นปัจจุบันต่ำ ทำให้มีแรงเหวี่ยงกลับ (Mean Reversion) เล็กน้อย",
     },
     "pm2_5_lag_1h": {
         "high": "ระดับฝุ่นชั่วโมงล่าสุดส่งผลต่อการปรับตัวในชั่วโมงถัดไป",
@@ -311,6 +282,7 @@ FEATURE_SHORT_NAME_TH: dict[str, str] = {
     "wind_v": "ลมแนวเหนือ–ใต้",
     "temperature_2m": "อุณหภูมิ",
     "relative_humidity_2m": "ความชื้นสัมพัทธ์",
+    "pm2_5_curr": "ค่าฝุ่นตั้งต้นปัจจุบัน",
     "pm2_5_lag_1h": "ฝุ่นสะสม (1 ชม. ก่อน)",
     "pm2_5_lag_3h": "ฝุ่นสะสม (3 ชม. ก่อน)",
     "pm2_5_lag_6h": "ฝุ่นสะสม (6 ชม. ก่อน)",

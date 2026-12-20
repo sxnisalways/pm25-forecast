@@ -1,0 +1,29 @@
+{
+  "tuned_at": "2026-12-20T19:00:35.329488+00:00",
+  "tune_horizons": [
+    1,
+    24
+  ],
+  "n_trials_per_family": 15,
+  "xgb": {
+    "learning_rate": 0.0651194753677798,
+    "max_depth": 7,
+    "min_child_weight": 24,
+    "subsample": 0.8156078720226557,
+    "colsample_bytree": 0.6695213998898035,
+    "reg_alpha": 0.06895927254422365,
+    "reg_lambda": 9.7793245229624,
+    "num_boost_round": 400
+  },
+  "lgbm": {
+    "learning_rate": 0.06519747249069449,
+    "num_leaves": 35,
+    "max_depth": 6,
+    "min_child_samples": 67,
+    "subsample": 0.948993388430299,
+    "colsample_bytree": 0.8850488188518909,
+    "reg_alpha": 0.19311335149218725,
+    "reg_lambda": 2.035433380982296,
+    "num_boost_round": 300
+  }
+}
