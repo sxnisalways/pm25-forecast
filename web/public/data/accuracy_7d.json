@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21T11:59:15.000500+07:00",
+  "updated_at": "2026-12-21T21:47:27.921424+07:00",
   "location": {
     "name": "บางแสน, ชลบุรี",
     "name_en": "Bangsaen, Chonburi",
@@ -11,114 +11,14 @@
   "backfill_horizon_hours": 6,
   "window_hours": 168,
   "expected_hours": 168,
-  "start_time": "2026-12-14T12:00:00",
-  "end_time": "2026-12-21T11:00:00",
-  "mae_7d": 3.5,
-  "rmse_7d": 4.82,
-  "coverage_7d": 86.3,
-  "live_logged_hours": 10,
-  "backfill_hours": 158,
+  "start_time": "2026-12-14T22:00:00",
+  "end_time": "2026-12-21T21:00:00",
+  "mae_7d": 3.71,
+  "rmse_7d": 4.94,
+  "coverage_7d": 81.5,
+  "live_logged_hours": 20,
+  "backfill_hours": 148,
   "series": [
-    {
-      "timestamp": "2026-12-14T12:00:00",
-      "actual": 16.8,
-      "p10": 8.7,
-      "p50": 16.4,
-      "p90": 22.4,
-      "abs_error": 0.4,
-      "in_interval": true,
-      "source": "backfill"
-    },
-    {
-      "timestamp": "2026-12-14T13:00:00",
-      "actual": 15.7,
-      "p10": 13.0,
-      "p50": 16.0,
-      "p90": 29.7,
-      "abs_error": 0.3,
-      "in_interval": true,
-      "source": "backfill"
-    },
-    {
-      "timestamp": "2026-12-14T14:00:00",
-      "actual": 15.5,
-      "p10": 10.9,
-      "p50": 18.2,
-      "p90": 28.3,
-      "abs_error": 2.7,
-      "in_interval": true,
-      "source": "backfill"
-    },
-    {
-      "timestamp": "2026-12-14T15:00:00",
-      "actual": 16.1,
-      "p10": 8.2,
-      "p50": 16.3,
-      "p90": 25.4,
-      "abs_error": 0.2,
-      "in_interval": true,
-      "source": "backfill"
-    },
-    {
-      "timestamp": "2026-12-14T16:00:00",
-      "actual": 17.6,
-      "p10": 9.1,
-      "p50": 16.1,
-      "p90": 25.1,
-      "abs_error": 1.5,
-      "in_interval": true,
-      "source": "backfill"
-    },
-    {
-      "timestamp": "2026-12-14T17:00:00",
-      "actual": 17.4,
-      "p10": 9.0,
-      "p50": 15.3,
-      "p90": 24.4,
-      "abs_error": 2.1,
-      "in_interval": true,
-      "source": "backfill"
-    },
-    {
-      "timestamp": "2026-12-14T18:00:00",
-      "actual": 16.1,
-      "p10": 11.3,
-      "p50": 19.6,
-      "p90": 30.8,
-      "abs_error": 3.5,
-      "in_interval": true,
-      "source": "backfill"
-    },
-    {
-      "timestamp": "2026-12-14T19:00:00",
-      "actual": 17.9,
-      "p10": 10.1,
-      "p50": 16.7,
-      "p90": 27.3,
-      "abs_error": 1.2,
-      "in_interval": true,
-      "source": "backfill"
-    },
-    {
-      "timestamp": "2026-12-14T20:00:00",
-      "actual": 16.5,
-      "p10": 11.5,
-      "p50": 17.4,
-      "p90": 21.9,
-      "abs_error": 0.9,
-      "in_interval": true,
-      "source": "backfill"
-    },
-    {
-      "timestamp": "2026-12-14T21:00:00",
-      "actual": 14.8,
-      "p10": 12.0,
-      "p50": 17.7,
-      "p90": 26.1,
-      "abs_error": 2.9,
-      "in_interval": true,
-      "source": "backfill"
-    },
     {
       "timestamp": "2026-12-14T22:00:00",
       "actual": 13.0,
@@ -1651,51 +1551,151 @@
     },
     {
       "timestamp": "2026-12-21T07:00:00",
-      "actual": 3.3,
+      "actual": 0.3,
       "p10": 4.1,
       "p50": 5.5,
       "p90": 10.4,
-      "abs_error": 2.2,
+      "abs_error": 5.2,
       "in_interval": false,
       "source": "live"
     },
     {
       "timestamp": "2026-12-21T08:00:00",
-      "actual": 3.7,
+      "actual": 1.0,
       "p10": 4.1,
       "p50": 6.3,
       "p90": 13.0,
-      "abs_error": 2.6,
+      "abs_error": 5.3,
       "in_interval": false,
       "source": "live"
     },
     {
       "timestamp": "2026-12-21T09:00:00",
-      "actual": 4.6,
+      "actual": 1.7,
       "p10": 4.1,
       "p50": 7.2,
       "p90": 15.1,
-      "abs_error": 2.6,
-      "in_interval": true,
+      "abs_error": 5.5,
+      "in_interval": false,
       "source": "live"
     },
     {
       "timestamp": "2026-12-21T10:00:00",
-      "actual": 6.0,
+      "actual": 2.6,
       "p10": 4.2,
       "p50": 7.9,
       "p90": 15.9,
-      "abs_error": 1.9,
-      "in_interval": true,
+      "abs_error": 5.3,
+      "in_interval": false,
       "source": "live"
     },
     {
       "timestamp": "2026-12-21T11:00:00",
-      "actual": 7.1,
+      "actual": 3.6,
       "p10": 4.4,
       "p50": 8.4,
       "p90": 15.9,
-      "abs_error": 1.3,
+      "abs_error": 4.8,
+      "in_interval": false,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T12:00:00",
+      "actual": 4.7,
+      "p10": 7.5,
+      "p50": 8.0,
+      "p90": 8.6,
+      "abs_error": 3.3,
+      "in_interval": false,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T13:00:00",
+      "actual": 5.5,
+      "p10": 7.4,
+      "p50": 8.8,
+      "p90": 9.9,
+      "abs_error": 3.3,
+      "in_interval": false,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T14:00:00",
+      "actual": 6.1,
+      "p10": 7.3,
+      "p50": 9.5,
+      "p90": 11.4,
+      "abs_error": 3.4,
+      "in_interval": false,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T15:00:00",
+      "actual": 6.4,
+      "p10": 7.1,
+      "p50": 10.1,
+      "p90": 12.7,
+      "abs_error": 3.7,
+      "in_interval": false,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T16:00:00",
+      "actual": 6.6,
+      "p10": 6.9,
+      "p50": 10.6,
+      "p90": 13.6,
+      "abs_error": 4.0,
+      "in_interval": false,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T17:00:00",
+      "actual": 6.7,
+      "p10": 6.7,
+      "p50": 10.7,
+      "p90": 14.0,
+      "abs_error": 4.0,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T18:00:00",
+      "actual": 6.7,
+      "p10": 6.3,
+      "p50": 10.6,
+      "p90": 14.0,
+      "abs_error": 3.9,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T19:00:00",
+      "actual": 6.7,
+      "p10": 5.7,
+      "p50": 10.3,
+      "p90": 14.0,
+      "abs_error": 3.6,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T20:00:00",
+      "actual": 6.7,
+      "p10": 4.9,
+      "p50": 10.0,
+      "p90": 14.0,
+      "abs_error": 3.3,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-21T21:00:00",
+      "actual": 6.9,
+      "p10": 4.3,
+      "p50": 9.6,
+      "p90": 14.0,
+      "abs_error": 2.7,
       "in_interval": true,
       "source": "live"
     }
