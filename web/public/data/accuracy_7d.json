@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T07:51:28.691526+07:00",
+  "updated_at": "2026-12-28T18:05:33.100853+07:00",
   "location": {
     "name": "บางแสน, ชลบุรี",
     "name_en": "Bangsaen, Chonburi",
@@ -11,124 +11,14 @@
   "backfill_horizon_hours": 6,
   "window_hours": 168,
   "expected_hours": 168,
-  "start_time": "2026-12-21T08:00:00",
-  "end_time": "2026-12-28T07:00:00",
-  "mae_7d": 3.5,
-  "rmse_7d": 4.29,
-  "coverage_7d": 57.1,
+  "start_time": "2026-12-21T19:00:00",
+  "end_time": "2026-12-28T18:00:00",
+  "mae_7d": 3.27,
+  "rmse_7d": 4.12,
+  "coverage_7d": 62.5,
   "live_logged_hours": 168,
   "backfill_hours": 0,
   "series": [
-    {
-      "timestamp": "2026-12-21T08:00:00",
-      "actual": 1.0,
-      "p10": 4.1,
-      "p50": 6.3,
-      "p90": 13.0,
-      "abs_error": 5.3,
-      "in_interval": false,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T09:00:00",
-      "actual": 1.7,
-      "p10": 4.1,
-      "p50": 7.2,
-      "p90": 15.1,
-      "abs_error": 5.5,
-      "in_interval": false,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T10:00:00",
-      "actual": 2.6,
-      "p10": 4.2,
-      "p50": 7.9,
-      "p90": 15.9,
-      "abs_error": 5.3,
-      "in_interval": false,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T11:00:00",
-      "actual": 3.6,
-      "p10": 4.4,
-      "p50": 8.4,
-      "p90": 15.9,
-      "abs_error": 4.8,
-      "in_interval": false,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T12:00:00",
-      "actual": 4.7,
-      "p10": 7.5,
-      "p50": 8.0,
-      "p90": 8.6,
-      "abs_error": 3.3,
-      "in_interval": false,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T13:00:00",
-      "actual": 5.5,
-      "p10": 7.4,
-      "p50": 8.8,
-      "p90": 9.9,
-      "abs_error": 3.3,
-      "in_interval": false,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T14:00:00",
-      "actual": 6.1,
-      "p10": 7.3,
-      "p50": 9.5,
-      "p90": 11.4,
-      "abs_error": 3.4,
-      "in_interval": false,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T15:00:00",
-      "actual": 6.4,
-      "p10": 7.1,
-      "p50": 10.1,
-      "p90": 12.7,
-      "abs_error": 3.7,
-      "in_interval": false,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T16:00:00",
-      "actual": 6.6,
-      "p10": 6.9,
-      "p50": 10.6,
-      "p90": 13.6,
-      "abs_error": 4.0,
-      "in_interval": false,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T17:00:00",
-      "actual": 6.7,
-      "p10": 6.7,
-      "p50": 10.7,
-      "p90": 14.0,
-      "abs_error": 4.0,
-      "in_interval": true,
-      "source": "live"
-    },
-    {
-      "timestamp": "2026-12-21T18:00:00",
-      "actual": 6.7,
-      "p10": 6.3,
-      "p50": 10.6,
-      "p90": 14.0,
-      "abs_error": 3.9,
-      "in_interval": true,
-      "source": "live"
-    },
     {
       "timestamp": "2026-12-21T19:00:00",
       "actual": 4.7,
@@ -1691,12 +1581,122 @@
     },
     {
       "timestamp": "2026-12-28T07:00:00",
-      "actual": 6.3,
+      "actual": 11.1,
       "p10": 9.3,
       "p50": 17.6,
       "p90": 27.4,
-      "abs_error": 11.3,
+      "abs_error": 6.5,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T08:00:00",
+      "actual": 11.5,
+      "p10": 6.2,
+      "p50": 7.2,
+      "p90": 9.7,
+      "abs_error": 4.3,
       "in_interval": false,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T09:00:00",
+      "actual": 12.0,
+      "p10": 6.2,
+      "p50": 8.5,
+      "p90": 12.8,
+      "abs_error": 3.5,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T10:00:00",
+      "actual": 12.5,
+      "p10": 6.2,
+      "p50": 10.2,
+      "p90": 16.0,
+      "abs_error": 2.3,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T11:00:00",
+      "actual": 12.8,
+      "p10": 6.3,
+      "p50": 11.8,
+      "p90": 18.7,
+      "abs_error": 1.0,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T12:00:00",
+      "actual": 13.2,
+      "p10": 6.3,
+      "p50": 13.0,
+      "p90": 20.7,
+      "abs_error": 0.2,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T13:00:00",
+      "actual": 13.3,
+      "p10": 6.3,
+      "p50": 13.5,
+      "p90": 21.5,
+      "abs_error": 0.2,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T14:00:00",
+      "actual": 13.5,
+      "p10": 6.3,
+      "p50": 13.4,
+      "p90": 21.2,
+      "abs_error": 0.1,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T15:00:00",
+      "actual": 13.6,
+      "p10": 6.3,
+      "p50": 13.2,
+      "p90": 20.4,
+      "abs_error": 0.4,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T16:00:00",
+      "actual": 13.2,
+      "p10": 6.3,
+      "p50": 13.0,
+      "p90": 19.4,
+      "abs_error": 0.2,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T17:00:00",
+      "actual": 12.8,
+      "p10": 6.3,
+      "p50": 12.8,
+      "p90": 18.4,
+      "abs_error": 0.0,
+      "in_interval": true,
+      "source": "live"
+    },
+    {
+      "timestamp": "2026-12-28T18:00:00",
+      "actual": 12.3,
+      "p10": 6.3,
+      "p50": 12.7,
+      "p90": 17.6,
+      "abs_error": 0.4,
+      "in_interval": true,
       "source": "live"
     }
   ]
